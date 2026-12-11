@@ -1329,3 +1329,63 @@ button { font-family: inherit; }
     .main { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
   }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Accesibilidad y uso con el dedo (v253)
+   ───────────────────────────────────────────────────────────── */
+
+/* Foco visible para quien navega con el teclado o con lector de pantalla. */
+a:focus-visible, button:focus-visible, input:focus-visible,
+select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Si la persona desactivó las animaciones en su sistema, aquí tampoco hay. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Pantalla táctil: controles grandes y sin el zoom automático de iOS
+   (iOS acerca la pantalla cuando un campo mide menos de 16px). */
+@media (pointer: coarse) {
+  .btn, .icon-btn, .nav-item, .tab-btn { min-height: 42px; }
+  .btn-sm { min-height: 38px; }
+  input, select, textarea { font-size: 16px; }
+  .call-row .btn { flex: 1 1 calc(50% - 3px); justify-content: center; }
+}
+
+/* Fila de funciones: se desliza de lado en vez de apilarse y comerse la pantalla. */
+.sede-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 5px; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+.sede-row > * { flex: 0 0 auto; }
+
+/* Botones de una ficha de llamada. */
+.call-row { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Solo para lectores de pantalla. */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+/* Por contactar: menos blanco, más superficie. */
+.calls-section { background: linear-gradient(180deg, var(--bg-tint) 0%, var(--bg-soft) 140px, var(--bg-soft) 100%); }
+.call-card {
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--accent);
+  border-radius: 11px;
+  padding: 11px 13px;
+  margin-bottom: 9px;
+  box-shadow: 0 1px 2px rgba(15, 17, 23, .05);
+}
+.call-card:hover { border-color: var(--line-strong); }
+
+/* Tarjetas de proyecto y cabecera de proyecto: fondo suave en vez de blanco. */
+.proj-card { background: var(--bg-soft); }

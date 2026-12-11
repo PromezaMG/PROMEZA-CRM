@@ -18110,6 +18110,7 @@ const ScreeningEditor = ({
     venue: initial?.venue || "",
     address: initial?.address || "",
     rsvpUrl: initial?.rsvpUrl || "",
+    sheetUrl: initial?.sheetUrl || "",
     tag: initial?.tag || "",
     cities: initial?.cities || "",
     zips: initial?.zips || ""
@@ -18196,6 +18197,22 @@ const ScreeningEditor = ({
     onChange: e => set("rsvpUrl", e.target.value),
     placeholder: "https://\u2026"
   })), /*#__PURE__*/React.createElement("div", {
+    className: "field",
+    style: {
+      marginTop: 10,
+      marginBottom: 0
+    }
+  }, /*#__PURE__*/React.createElement("label", null, "Sheet de registro ", /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 10.5,
+      color: "var(--ink-4)",
+      fontWeight: 400
+    }
+  }, "(la pesta\xF1a de esta sede)")), /*#__PURE__*/React.createElement("input", {
+    value: f.sheetUrl,
+    onChange: e => set("sheetUrl", e.target.value),
+    placeholder: "https://docs.google.com/spreadsheets/\u2026"
+  })), /*#__PURE__*/React.createElement("div", {
     style: {
       marginTop: 14,
       paddingTop: 12,
@@ -18264,6 +18281,34 @@ const ScreeningEditor = ({
     name: "check",
     size: 13
   }), " ", initial ? "Guardar función" : "Agregar función")));
+};
+
+// Arma una página suelta (un solo archivo) con la lista de una función:
+// se abre con doble clic, funciona en el teléfono y se puede subir a Netlify.
+const buildStandalonePage = (pr, sc, rows) => {
+  const esc = x => String(x == null ? "" : x).replace(/[&<>"]/g, m => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;"
+  })[m]);
+  const EST = {
+    llamado: ["Llamado", "#4338ca"],
+    si: ["Si va", "#047857"],
+    nocontesto: ["No contesto", "#b45309"],
+    nova: ["No va", "#64748b"]
+  };
+  const tel = d => "(" + d.slice(0, 3) + ") " + d.slice(3, 6) + "-" + d.slice(6);
+  const cards = rows.map(r => {
+    const t0 = (r.p || [])[0] || "",
+      m0 = (r.e || [])[0] || "";
+    const est = EST[r.s];
+    return '<article class="c"' + (r.s ? ' data-s="' + esc(r.s) + '"' : '') + '>' + '<h2>' + esc(r.n) + (est ? '<span class="b" style="color:' + est[1] + ';border-color:' + est[1] + '55">' + est[0] + '</span>' : '') + '</h2>' + '<p class="m">' + esc([r.c, r.g, r.ci].filter(Boolean).join(" \u00b7 ")) + '</p>' + '<p class="d">' + esc([(r.p || []).map(tel).join("  |  "), (r.e || []).join("  |  ")].filter(Boolean).join("  |  ") || "sin telefono ni correo") + '</p>' + (r.t ? '<p class="n">' + esc(r.t) + '</p>' : '') + '<p class="a">' + (t0 ? '<a class="k" href="tel:+1' + t0 + '">Llamar</a>' : '') + (t0 ? '<a href="zoomphonecall://+1' + t0 + '">Zoom</a>' : '') + (t0 ? '<a href="https://wa.me/1' + t0 + '" target="_blank" rel="noopener">WhatsApp</a>' : '') + (t0 ? '<a href="sms:+1' + t0 + '">SMS</a>' : '') + (m0 ? '<a href="mailto:' + esc(m0) + '">Correo</a>' : '') + (sc && sc.rsvpUrl ? '<a href="' + esc(sc.rsvpUrl) + '" target="_blank" rel="noopener">RSVP</a>' : '') + '</p></article>';
+  }).join("");
+  const head = [sc && sc.date ? fmtDate(sc.date, "es") : "", sc && sc.time ? sc.time : "", sc && sc.venue ? sc.venue : "", sc && sc.address ? sc.address : ""].filter(Boolean).join(" \u00b7 ");
+  const enlaces = [sc && sc.rsvpUrl ? '<a href="' + esc(sc.rsvpUrl) + '" target="_blank" rel="noopener">Formulario RSVP</a>' : '', sc && sc.sheetUrl ? '<a href="' + esc(sc.sheetUrl) + '" target="_blank" rel="noopener">Sheet de registro</a>' : ''].filter(Boolean).join("");
+  const js = "var q=document.getElementById('q'),cs=[].slice.call(document.querySelectorAll('.c'));" + "q.addEventListener('input',function(){var v=q.value.toLowerCase();var n=0;" + "cs.forEach(function(c){var ok=c.textContent.toLowerCase().indexOf(v)>=0;c.style.display=ok?'':'none';if(ok)n++;});" + "document.getElementById('n').textContent=n;});";
+  return '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">' + '<meta name="viewport" content="width=device-width,initial-scale=1">' + '<meta name="robots" content="noindex,nofollow">' + '<title>' + esc(pr.name) + " \u2014 " + esc(sc ? sc.city : "") + '</title><style>' + ':root{--bg:#FBF9EF;--ink:#3F3F3F;--mar:#662B32;--card:#FFFDF6;--line:#E6DFCD}' + '*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Jost,Futura,"Century Gothic",system-ui,sans-serif}' + 'header{background:var(--mar);color:#fff;padding:16px 18px}header h1{margin:0;font-size:21px;text-transform:uppercase;letter-spacing:.01em}' + 'header p{margin:5px 0 0;font-size:13px;opacity:.9}header a{display:inline-block;margin:10px 8px 0 0;background:#fff;color:var(--mar);text-decoration:none;font-weight:700;font-size:12px;padding:8px 13px;border-radius:9px}' + '.w{max-width:900px;margin:0 auto;padding:14px}' + '#q{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff;margin-bottom:6px}' + '.s{font-size:12.5px;opacity:.75;margin:0 0 12px}' + '.c{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--mar);border-radius:11px;padding:12px 14px;margin-bottom:9px}' + '.c[data-s=si]{border-left-color:#047857}.c[data-s=nova]{opacity:.65}.c[data-s=nocontesto]{border-left-color:#b45309}' + '.c h2{margin:0;font-size:16px;color:var(--mar);display:flex;gap:8px;align-items:center;flex-wrap:wrap}' + '.b{font-size:11px;font-weight:700;border:1px solid;border-radius:6px;padding:1px 8px;background:#fff}' + '.m{margin:3px 0 0;font-size:13px}.d{margin:2px 0 0;font-size:12.5px;opacity:.7;word-break:break-word}' + '.n{margin:7px 0 0;font-size:12.5px;background:#fff;border-left:3px solid var(--line);padding:5px 9px;border-radius:0 6px 6px 0}' + '.a{margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px}' + '.a a{text-decoration:none;border:1px solid var(--mar);color:var(--mar);background:#fff;border-radius:8px;padding:9px 13px;font-size:13px;font-weight:600;min-height:40px;display:flex;align-items:center}' + '.a a.k{background:var(--mar);color:#fff}' + 'a:focus-visible,input:focus-visible{outline:3px solid var(--mar);outline-offset:2px}' + '@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}' + '</style></head><body><header><h1>' + esc(pr.name) + " \u2014 " + esc(sc ? sc.city : "") + '</h1>' + '<p>' + esc(head) + '</p>' + enlaces + '</header><div class="w">' + '<input id="q" type="search" placeholder="Buscar nombre, iglesia, telefono..." aria-label="Buscar en la lista">' + '<p class="s"><b id="n">' + rows.length + '</b> contactos</p>' + cards + '</div><script>' + js + "<" + "/script></body></html>";
 };
 
 // ─── Vista POR CONTACTAR ───
@@ -18449,15 +18494,15 @@ const CallListView = ({
     return true;
   }).sort((a, b) => nameCmp(fullName(a), fullName(b)));
   return /*#__PURE__*/React.createElement("div", {
-    className: "section",
+    className: "section calls-section",
     style: {
       padding: 16
     }
   }, /*#__PURE__*/React.createElement("div", {
+    className: "sede-row",
+    role: "tablist",
+    "aria-label": "Funciones del proyecto",
     style: {
-      display: "flex",
-      gap: 8,
-      flexWrap: "wrap",
       alignItems: "center",
       marginBottom: 14
     }
@@ -18468,6 +18513,9 @@ const CallListView = ({
       key: s.id,
       onClick: () => setSelId(s.id),
       className: "btn btn-sm",
+      role: "tab",
+      "aria-selected": on ? "true" : "false",
+      "aria-label": (s.city || "Función") + (s.date ? ", " + fmtDate(s.date, lang) : "") + ", " + n + " contactos",
       style: {
         borderColor: "var(--accent)",
         background: on ? "var(--accent)" : "var(--bg)",
@@ -18554,7 +18602,23 @@ const CallListView = ({
   }, /*#__PURE__*/React.createElement(Icon, {
     name: "link",
     size: 13
-  }), " Formulario RSVP"), /*#__PURE__*/React.createElement("button", {
+  }), " Formulario"), sel.sheetUrl && /*#__PURE__*/React.createElement("a", {
+    className: "btn btn-sm",
+    href: sel.sheetUrl,
+    target: "_blank",
+    rel: "noopener noreferrer",
+    "aria-label": "Abrir el sheet de registro de " + (sel.city || ""),
+    style: {
+      background: "#fff",
+      color: "#0f7b40",
+      borderColor: "#fff",
+      fontWeight: 700,
+      textDecoration: "none"
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "chart",
+    size: 13
+  }), " Sheet de registro"), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-sm",
     onClick: () => setEditing(sel.id),
     style: {
@@ -18568,6 +18632,8 @@ const CallListView = ({
   }), " Editar"), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-sm",
     onClick: () => delScreening(sel.id),
+    "aria-label": "Quitar la función de " + (sel.city || ""),
+    title: "Quitar esta funci\xF3n",
     style: {
       background: "transparent",
       color: "#fff",
@@ -18588,6 +18654,8 @@ const CallListView = ({
     value: search,
     onChange: e => setSearch(e.target.value),
     placeholder: "Buscar nombre, iglesia, tel\xE9fono\u2026",
+    type: "search",
+    "aria-label": "Buscar dentro de esta funci\xF3n",
     style: {
       flex: "1 1 200px",
       minWidth: 180
@@ -18595,8 +18663,9 @@ const CallListView = ({
   }), /*#__PURE__*/React.createElement("select", {
     value: stFilter,
     onChange: e => setStFilter(e.target.value),
+    "aria-label": "Filtrar por c\xF3mo qued\xF3 la llamada",
     style: {
-      height: 34,
+      minHeight: 34,
       padding: "0 10px",
       borderRadius: 8,
       border: "1px solid var(--line)",
@@ -18658,7 +18727,43 @@ const CallListView = ({
   }, /*#__PURE__*/React.createElement(Icon, {
     name: "download",
     size: 13
-  }), " Exportar")), /*#__PURE__*/React.createElement("div", {
+  }), " CSV"), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-sm",
+    title: "Genera una p\xE1gina web con esta lista, para subirla a Netlify o abrirla en el tel\xE9fono",
+    onClick: () => {
+      const rows = list.map(p => {
+        const e = C[(sel ? sel.id : "") + "|" + p.id] || {};
+        return {
+          n: fullName(p),
+          c: p.titulo || p.role || "",
+          g: p.church || "",
+          ci: p.city || "",
+          p: phonesOf(p),
+          e: mailsOf(p),
+          s: e.s || "",
+          t: e.n || ""
+        };
+      });
+      const html = buildStandalonePage(pr, sel, rows);
+      const blob = new Blob([html], {
+        type: "text/html;charset=utf-8"
+      });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = ((pr.name || "lista") + "-" + (sel ? sel.city : "")).replace(/[^a-z0-9]+/gi, "-").toLowerCase() + ".html";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        URL.revokeObjectURL(a.href);
+        a.remove();
+      }, 1500);
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "globe",
+    size: 13
+  }), " P\xE1gina web")), /*#__PURE__*/React.createElement("div", {
+    role: "status",
+    "aria-live": "polite",
     style: {
       fontSize: 12.5,
       color: "var(--ink-3)",
@@ -18696,13 +18801,10 @@ const CallListView = ({
       m0 = mails[0] || "";
     return /*#__PURE__*/React.createElement("div", {
       key: p.id,
+      className: "call-card",
       style: {
-        border: "1px solid var(--line)",
-        borderLeft: st ? "4px solid " + st.color : "4px solid transparent",
-        borderRadius: 10,
-        padding: "11px 13px",
-        marginBottom: 8,
-        background: st ? st.bg : "var(--bg)"
+        borderLeftColor: st ? st.color : "var(--accent)",
+        background: st ? st.bg : ""
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
@@ -18741,8 +18843,9 @@ const CallListView = ({
       }
     }, [p.titulo || p.role, p.church, p.city].filter(Boolean).join(" · ") || "—"), /*#__PURE__*/React.createElement("div", {
       style: {
-        fontSize: 11.5,
-        color: "var(--ink-4)"
+        fontSize: 12,
+        color: "var(--ink-3)",
+        wordBreak: "break-word"
       }
     }, [tels.map(fmtTel).join("  |  "), mails.join("  |  ")].filter(Boolean).join("  |  ") || "sin teléfono ni correo")), st && /*#__PURE__*/React.createElement("span", {
       style: {
@@ -18755,15 +18858,14 @@ const CallListView = ({
         border: "1px solid " + st.color + "55"
       }
     }, st.label)), /*#__PURE__*/React.createElement("div", {
+      className: "call-row",
       style: {
-        display: "flex",
-        gap: 6,
-        flexWrap: "wrap",
         marginTop: 9
       }
     }, t0 ? /*#__PURE__*/React.createElement("a", {
       className: "btn btn-sm btn-primary",
       href: "tel:+1" + t0,
+      "aria-label": "Llamar a " + fullName(p),
       style: {
         textDecoration: "none"
       }
@@ -18773,6 +18875,7 @@ const CallListView = ({
     }), " Llamar") : /*#__PURE__*/React.createElement("button", {
       className: "btn btn-sm",
       disabled: true,
+      "aria-label": fullName(p) + " no tiene teléfono",
       style: {
         opacity: .4
       }
@@ -18783,6 +18886,7 @@ const CallListView = ({
       className: "btn btn-sm",
       href: "zoomphonecall://+1" + t0,
       title: "Marcar este n\xFAmero desde Zoom (requiere Zoom Phone)",
+      "aria-label": "Llamar a " + fullName(p) + " desde Zoom",
       style: {
         textDecoration: "none",
         background: "#0B5CFF",
@@ -18794,18 +18898,21 @@ const CallListView = ({
       href: "https://wa.me/1" + t0,
       target: "_blank",
       rel: "noopener noreferrer",
+      "aria-label": "WhatsApp a " + fullName(p),
       style: {
         textDecoration: "none"
       }
     }, "WhatsApp"), t0 && /*#__PURE__*/React.createElement("a", {
       className: "btn btn-sm",
       href: "sms:+1" + t0,
+      "aria-label": "Mensaje de texto a " + fullName(p),
       style: {
         textDecoration: "none"
       }
     }, "SMS"), m0 && /*#__PURE__*/React.createElement("a", {
       className: "btn btn-sm",
       href: "mailto:" + m0,
+      "aria-label": "Correo a " + fullName(p),
       style: {
         textDecoration: "none"
       }
@@ -18817,10 +18924,32 @@ const CallListView = ({
       href: sel.rsvpUrl,
       target: "_blank",
       rel: "noopener noreferrer",
+      "aria-label": "Registrar a " + fullName(p) + " en el RSVP",
       style: {
         textDecoration: "none"
       }
-    }, "Registrar RSVP")), /*#__PURE__*/React.createElement("div", {
+    }, "Registrar RSVP"), /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-sm",
+      "aria-label": "Copiar los datos de " + fullName(p) + " para pegarlos en el formulario",
+      title: "Copia nombre, iglesia, cargo, correo, tel\xE9fono y ZIP para pegarlos en el formulario",
+      onClick: ev => {
+        const txt = [p.first || "", p.last || "", p.church || "", p.titulo || p.role || "", m0, t0 ? fmtTel(t0) : "", p.zip || ""].join("\n");
+        try {
+          navigator.clipboard.writeText(txt);
+        } catch (e) {}
+        const b = ev.currentTarget;
+        const old = b.textContent;
+        b.textContent = "Copiado";
+        setTimeout(() => {
+          b.textContent = old;
+        }, 1400);
+      }
+    }, /*#__PURE__*/React.createElement(Icon, {
+      name: "copy",
+      size: 13
+    }), " Copiar datos")), /*#__PURE__*/React.createElement("div", {
+      role: "group",
+      "aria-label": "Cómo quedó la llamada con " + fullName(p),
       style: {
         display: "flex",
         gap: 6,
@@ -18834,11 +18963,11 @@ const CallListView = ({
         key: s.id,
         onClick: () => mark(p.id, s.id),
         className: "btn btn-sm",
+        "aria-pressed": on ? "true" : "false",
         style: {
           borderRadius: 999,
           fontSize: 11.5,
           padding: "4px 11px",
-          height: "auto",
           background: on ? s.color : "var(--bg)",
           color: on ? "#fff" : "var(--ink-2)",
           borderColor: on ? s.color : "var(--line)"
@@ -18853,10 +18982,10 @@ const CallListView = ({
         if (ev.target.value !== (e.n || "")) setNote(p.id, ev.target.value);
       },
       placeholder: "Nota de la llamada\u2026",
+      "aria-label": "Nota de la llamada con " + fullName(p),
       style: {
         flex: "1 1 160px",
         minWidth: 140,
-        height: 30,
         fontSize: 12
       }
     })));
@@ -18888,7 +19017,7 @@ const ProjectDetailView = ({
   onDeleteAttachment
 }) => {
   const pr = (data.projects || []).find(p => p.id === id);
-  const [tab, setTab] = React.useState("participantes");
+  const [tab, setTab] = React.useState("contactar");
   const [showEdit, setShowEdit] = React.useState(false);
   const [addingMember, setAddingMember] = React.useState(false);
   const [memberSearch, setMemberSearch] = React.useState("");
@@ -18936,9 +19065,6 @@ const ProjectDetailView = ({
     setCommentText("");
   };
   const tabs = [{
-    id: "participantes",
-    label: "Participantes (" + members.length + ")"
-  }, {
     id: "contactar",
     label: "Por contactar" + ((pr.screenings || []).length ? " (" + (pr.screenings || []).length + ")" : "")
   }, {
