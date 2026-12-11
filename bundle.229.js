@@ -18027,6 +18027,850 @@ const ProjectsListView = ({
   }));
 };
 
+// ─── Por contactar: funciones de un proyecto + lista de llamadas ───
+window.CALL_STATES = [{
+  id: "llamado",
+  label: "Llamado",
+  color: "#6366f1",
+  bg: "#eef2ff"
+}, {
+  id: "si",
+  label: "Sí va",
+  color: "#059669",
+  bg: "#f0fdf4"
+}, {
+  id: "nocontesto",
+  label: "No contestó",
+  color: "#d97706",
+  bg: "#fffbeb"
+}, {
+  id: "nova",
+  label: "No va",
+  color: "#64748b",
+  bg: "#f1f5f9"
+}];
+const getCallState = id => (window.CALL_STATES || []).find(s => s.id === id) || null;
+const digits10 = s => {
+  let d = String(s || "").replace(/\D/g, "");
+  if (d.length === 11 && d[0] === "1") d = d.slice(1);
+  return d.length === 10 ? d : "";
+};
+const phonesOf = p => {
+  const out = [];
+  const push = v => {
+    const d = digits10(v);
+    if (d && out.indexOf(d) < 0) out.push(d);
+  };
+  push(p.phone);
+  push(p.phone2);
+  (p.phones || []).forEach(x => push(typeof x === "string" ? x : x && x.value));
+  return out;
+};
+const mailsOf = p => {
+  const out = [];
+  const push = v => {
+    const s = String(v || "").trim();
+    if (s && s.indexOf("@") > 0 && out.indexOf(s) < 0) out.push(s);
+  };
+  push(p.email);
+  push(p.email2);
+  (p.emails || []).forEach(x => push(typeof x === "string" ? x : x && x.value));
+  return out;
+};
+const fmtTel = d => d ? "(" + d.slice(0, 3) + ") " + d.slice(3, 6) + "-" + d.slice(6) : "";
+
+// A quién le toca esta función: por etiqueta del CRM, por ciudad o por ZIP.
+const peopleForScreening = (personas, sc) => {
+  if (!sc) return [];
+  const tags = String(sc.tag || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+  const cities = String(sc.cities || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+  const zips = String(sc.zips || "").split(",").map(s => s.trim()).filter(Boolean);
+  if (!tags.length && !cities.length && !zips.length) return [];
+  return personas.filter(p => {
+    if (tags.length && (p.tags || []).some(t => tags.indexOf(String(t).trim().toLowerCase()) >= 0)) return true;
+    if (cities.length && cities.indexOf(String(p.city || "").trim().toLowerCase()) >= 0) return true;
+    if (zips.length) {
+      const z = String(p.zip || "").trim().slice(0, 5);
+      if (z && zips.some(q => z.indexOf(q) === 0)) return true;
+    }
+    return false;
+  });
+};
+
+// ─── Editor de una función ───
+const ScreeningEditor = ({
+  initial,
+  onSave,
+  onCancel
+}) => {
+  const [f, setF] = React.useState({
+    city: initial?.city || "",
+    date: initial?.date || "",
+    time: initial?.time || "",
+    venue: initial?.venue || "",
+    address: initial?.address || "",
+    rsvpUrl: initial?.rsvpUrl || "",
+    tag: initial?.tag || "",
+    cities: initial?.cities || "",
+    zips: initial?.zips || ""
+  });
+  const set = (k, v) => setF(x => ({
+    ...x,
+    [k]: v
+  }));
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: "14px 16px",
+      background: "var(--bg-soft)",
+      border: "1px solid var(--line)",
+      borderRadius: 12,
+      marginBottom: 14
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontWeight: 700,
+      fontSize: 13.5,
+      marginBottom: 10
+    }
+  }, initial ? "Editar función" : "Nueva función"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "grid",
+      gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))",
+      gap: 10
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "field",
+    style: {
+      margin: 0
+    }
+  }, /*#__PURE__*/React.createElement("label", null, "Ciudad *"), /*#__PURE__*/React.createElement("input", {
+    value: f.city,
+    onChange: e => set("city", e.target.value),
+    placeholder: "Miami, FL",
+    autoFocus: true
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "field",
+    style: {
+      margin: 0
+    }
+  }, /*#__PURE__*/React.createElement("label", null, "Fecha"), /*#__PURE__*/React.createElement("input", {
+    type: "date",
+    value: f.date,
+    onChange: e => set("date", e.target.value)
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "field",
+    style: {
+      margin: 0
+    }
+  }, /*#__PURE__*/React.createElement("label", null, "Hora"), /*#__PURE__*/React.createElement("input", {
+    value: f.time,
+    onChange: e => set("time", e.target.value),
+    placeholder: "7:00 PM"
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "field",
+    style: {
+      margin: 0
+    }
+  }, /*#__PURE__*/React.createElement("label", null, "Cine / Lugar"), /*#__PURE__*/React.createElement("input", {
+    value: f.venue,
+    onChange: e => set("venue", e.target.value),
+    placeholder: "Regal Kendall Village"
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "field",
+    style: {
+      marginTop: 10,
+      marginBottom: 0
+    }
+  }, /*#__PURE__*/React.createElement("label", null, "Direcci\xF3n"), /*#__PURE__*/React.createElement("input", {
+    value: f.address,
+    onChange: e => set("address", e.target.value),
+    placeholder: "8595 SW 124th Ave, Miami, FL 33183"
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "field",
+    style: {
+      marginTop: 10,
+      marginBottom: 0
+    }
+  }, /*#__PURE__*/React.createElement("label", null, "Enlace del formulario / RSVP"), /*#__PURE__*/React.createElement("input", {
+    value: f.rsvpUrl,
+    onChange: e => set("rsvpUrl", e.target.value),
+    placeholder: "https://\u2026"
+  })), /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 14,
+      paddingTop: 12,
+      borderTop: "1px solid var(--line)"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontWeight: 700,
+      fontSize: 12.5,
+      marginBottom: 2
+    }
+  }, "\xBFA qui\xE9n hay que llamar?"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11.5,
+      color: "var(--ink-3)",
+      marginBottom: 10
+    }
+  }, "Se toma del propio CRM. Llena lo que tengas: con cualquiera de los tres se arma la lista."), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "grid",
+      gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))",
+      gap: 10
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "field",
+    style: {
+      margin: 0
+    }
+  }, /*#__PURE__*/React.createElement("label", null, "Etiqueta del CRM"), /*#__PURE__*/React.createElement("input", {
+    value: f.tag,
+    onChange: e => set("tag", e.target.value),
+    placeholder: "LLT Miami 2027"
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "field",
+    style: {
+      margin: 0
+    }
+  }, /*#__PURE__*/React.createElement("label", null, "Ciudades"), /*#__PURE__*/React.createElement("input", {
+    value: f.cities,
+    onChange: e => set("cities", e.target.value),
+    placeholder: "Miami, Hialeah, Doral"
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "field",
+    style: {
+      margin: 0
+    }
+  }, /*#__PURE__*/React.createElement("label", null, "ZIP (o inicio del ZIP)"), /*#__PURE__*/React.createElement("input", {
+    value: f.zips,
+    onChange: e => set("zips", e.target.value),
+    placeholder: "331, 332, 333"
+  })))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8,
+      justifyContent: "flex-end",
+      marginTop: 14
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-sm",
+    onClick: onCancel
+  }, "Cancelar"), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-sm btn-primary",
+    disabled: !f.city.trim(),
+    onClick: () => onSave(f)
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "check",
+    size: 13
+  }), " ", initial ? "Guardar función" : "Agregar función")));
+};
+
+// ─── Vista POR CONTACTAR ───
+const CallListView = ({
+  pr,
+  data,
+  lang,
+  onUpdateProject
+}) => {
+  const screenings = pr.screenings || [];
+  const [selId, setSelId] = React.useState(screenings[0]?.id || "");
+  const [editing, setEditing] = React.useState(null); // id de la función que se edita
+  const [adding, setAdding] = React.useState(false);
+  const [search, setSearch] = React.useState("");
+  const [stFilter, setStFilter] = React.useState("all");
+  const [shown, setShown] = React.useState(100);
+  const [calls, setCalls] = React.useState(null); // null = cargando
+  const [notes, setNotes] = React.useState({}); // notas en edición
+  const timer = React.useRef(null);
+  const stateKey = "calls_" + pr.id;
+  const sel = screenings.find(s => s.id === selId) || screenings[0] || null;
+  React.useEffect(() => {
+    if (!screenings.length) {
+      setCalls({});
+      return;
+    }
+    let alive = true;
+    const AT = window.AIRTABLE;
+    if (!AT || !AT.loadAppState) {
+      setCalls({});
+      return;
+    }
+    AT.loadAppState(stateKey).then(d => {
+      if (alive) setCalls(d && typeof d === "object" ? d : {});
+    }).catch(() => {
+      if (alive) setCalls({});
+    });
+    return () => {
+      alive = false;
+    };
+  }, [pr.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  React.useEffect(() => {
+    setShown(100);
+  }, [selId, search, stFilter]);
+
+  // Guarda fusionando con lo que haya en la nube, para no pisar lo que marcó otra persona.
+  const persist = next => {
+    setCalls(next);
+    const AT = window.AIRTABLE;
+    if (!AT || !AT.saveAppState) return;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(async () => {
+      try {
+        const remote = (await AT.loadAppState(stateKey)) || {};
+        const merged = Object.assign({}, remote);
+        Object.keys(next).forEach(k => {
+          const mine = next[k],
+            theirs = merged[k];
+          if (!theirs || !theirs.t || String(mine.t || "") >= String(theirs.t)) merged[k] = mine;
+        });
+        Object.keys(merged).forEach(k => {
+          if (!merged[k] || !merged[k].s && !merged[k].n) delete merged[k];
+        });
+        await AT.saveAppState(stateKey, merged);
+        setCalls(merged);
+      } catch (e) {/* queda guardado en pantalla; se reintenta al próximo cambio */}
+    }, 1400);
+  };
+  const ck = pid => (sel ? sel.id : "") + "|" + pid;
+  const mark = (pid, st) => {
+    const k = ck(pid),
+      cur = (calls || {})[k] || {};
+    const next = Object.assign({}, calls);
+    next[k] = Object.assign({}, cur, {
+      s: cur.s === st ? "" : st,
+      t: new Date().toISOString()
+    });
+    persist(next);
+  };
+  const setNote = (pid, txt) => {
+    const k = ck(pid),
+      cur = (calls || {})[k] || {};
+    const next = Object.assign({}, calls);
+    next[k] = Object.assign({}, cur, {
+      n: String(txt || "").slice(0, 200),
+      t: new Date().toISOString()
+    });
+    persist(next);
+  };
+  const saveScreening = (f, id) => {
+    const list = (pr.screenings || []).slice();
+    if (id) {
+      const i = list.findIndex(s => s.id === id);
+      if (i >= 0) list[i] = Object.assign({}, list[i], f);
+    } else {
+      const nid = "sc" + Date.now();
+      list.push(Object.assign({
+        id: nid
+      }, f));
+      setSelId(nid);
+    }
+    onUpdateProject(pr.id, {
+      screenings: list
+    });
+    setAdding(false);
+    setEditing(null);
+  };
+  const delScreening = id => {
+    if (!confirm("¿Quitar esta función del proyecto? Las personas del CRM no se borran.")) return;
+    const list = (pr.screenings || []).filter(s => s.id !== id);
+    onUpdateProject(pr.id, {
+      screenings: list
+    });
+    if (selId === id) setSelId(list[0]?.id || "");
+  };
+
+  // ── sin funciones todavía ──
+  if (!screenings.length) {
+    return /*#__PURE__*/React.createElement("div", {
+      className: "section",
+      style: {
+        padding: 0
+      }
+    }, adding ? /*#__PURE__*/React.createElement("div", {
+      style: {
+        padding: 16
+      }
+    }, /*#__PURE__*/React.createElement(ScreeningEditor, {
+      onSave: f => saveScreening(f),
+      onCancel: () => setAdding(false)
+    })) : /*#__PURE__*/React.createElement("div", {
+      className: "empty",
+      style: {
+        padding: "40px 20px"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 15,
+        fontWeight: 600,
+        marginBottom: 6
+      }
+    }, "Todav\xEDa no hay funciones"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 13,
+        color: "var(--ink-3)",
+        maxWidth: 440,
+        margin: "0 auto 16px"
+      }
+    }, "Agrega una funci\xF3n (ciudad, fecha, cine) y di a qui\xE9n hay que llamar: una etiqueta del CRM, unas ciudades o unos ZIP. La lista se arma sola con los contactos que ya tienes."), /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-primary btn-sm",
+      onClick: () => setAdding(true)
+    }, /*#__PURE__*/React.createElement(Icon, {
+      name: "plus",
+      size: 13
+    }), " Agregar funci\xF3n")));
+  }
+  const C = calls || {};
+  const all = sel ? peopleForScreening(data.personas || [], sel) : [];
+  const counts = {
+    total: all.length,
+    marcados: 0,
+    si: 0,
+    tel: 0
+  };
+  all.forEach(p => {
+    const e = C[(sel ? sel.id : "") + "|" + p.id];
+    if (e && e.s) {
+      counts.marcados++;
+      if (e.s === "si") counts.si++;
+    }
+    if (phonesOf(p).length) counts.tel++;
+  });
+  const q = search.trim().toLowerCase();
+  const list = all.filter(p => {
+    if (q) {
+      const hay = (fullName(p) + " " + (p.church || "") + " " + (p.role || "") + " " + (p.city || "") + " " + phonesOf(p).join(" ") + " " + mailsOf(p).join(" ")).toLowerCase();
+      if (hay.indexOf(q) < 0) return false;
+    }
+    const e = C[(sel ? sel.id : "") + "|" + p.id] || {};
+    if (stFilter === "pend") return !e.s;
+    if (stFilter !== "all") return e.s === stFilter;
+    return true;
+  }).sort((a, b) => nameCmp(fullName(a), fullName(b)));
+  return /*#__PURE__*/React.createElement("div", {
+    className: "section",
+    style: {
+      padding: 16
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8,
+      flexWrap: "wrap",
+      alignItems: "center",
+      marginBottom: 14
+    }
+  }, screenings.map(s => {
+    const n = peopleForScreening(data.personas || [], s).length;
+    const on = sel && s.id === sel.id;
+    return /*#__PURE__*/React.createElement("button", {
+      key: s.id,
+      onClick: () => setSelId(s.id),
+      className: "btn btn-sm",
+      style: {
+        borderColor: "var(--accent)",
+        background: on ? "var(--accent)" : "var(--bg)",
+        color: on ? "#fff" : "var(--accent)",
+        fontWeight: 600,
+        height: "auto",
+        padding: "7px 13px",
+        textAlign: "left",
+        lineHeight: 1.3
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      style: {
+        display: "block"
+      }
+    }, s.city || "Función"), /*#__PURE__*/React.createElement("span", {
+      style: {
+        display: "block",
+        fontSize: 10.5,
+        fontWeight: 400,
+        opacity: .85
+      }
+    }, s.date ? fmtDate(s.date, lang) : "sin fecha", " \xB7 ", n));
+  }), !adding && !editing && /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-sm",
+    onClick: () => setAdding(true)
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "plus",
+    size: 13
+  }), " Funci\xF3n")), adding && /*#__PURE__*/React.createElement(ScreeningEditor, {
+    onSave: f => saveScreening(f),
+    onCancel: () => setAdding(false)
+  }), editing && sel && /*#__PURE__*/React.createElement(ScreeningEditor, {
+    initial: sel,
+    onSave: f => saveScreening(f, sel.id),
+    onCancel: () => setEditing(null)
+  }), sel && !editing && /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: "var(--accent)",
+      color: "#fff",
+      borderRadius: 12,
+      padding: "13px 16px",
+      marginBottom: 14,
+      display: "flex",
+      flexWrap: "wrap",
+      gap: "6px 20px",
+      alignItems: "center"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontWeight: 800,
+      fontSize: 15,
+      textTransform: "uppercase",
+      letterSpacing: ".02em"
+    }
+  }, sel.city), (sel.date || sel.time) && /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 12.5,
+      opacity: .92
+    }
+  }, sel.date ? fmtDate(sel.date, lang) : "", sel.time ? " · " + sel.time : ""), (sel.venue || sel.address) && /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 12.5,
+      opacity: .92
+    }
+  }, [sel.venue, sel.address].filter(Boolean).join(" · ")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginLeft: "auto",
+      display: "flex",
+      gap: 6,
+      flexWrap: "wrap"
+    }
+  }, sel.rsvpUrl && /*#__PURE__*/React.createElement("a", {
+    className: "btn btn-sm",
+    href: sel.rsvpUrl,
+    target: "_blank",
+    rel: "noopener noreferrer",
+    style: {
+      background: "#fff",
+      color: "var(--accent)",
+      borderColor: "#fff",
+      fontWeight: 700,
+      textDecoration: "none"
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "link",
+    size: 13
+  }), " Formulario RSVP"), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-sm",
+    onClick: () => setEditing(sel.id),
+    style: {
+      background: "transparent",
+      color: "#fff",
+      borderColor: "rgba(255,255,255,.55)"
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "edit",
+    size: 13
+  }), " Editar"), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-sm",
+    onClick: () => delScreening(sel.id),
+    style: {
+      background: "transparent",
+      color: "#fff",
+      borderColor: "rgba(255,255,255,.55)"
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "trash",
+    size: 13
+  })))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8,
+      flexWrap: "wrap",
+      alignItems: "center",
+      marginBottom: 10
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    value: search,
+    onChange: e => setSearch(e.target.value),
+    placeholder: "Buscar nombre, iglesia, tel\xE9fono\u2026",
+    style: {
+      flex: "1 1 200px",
+      minWidth: 180
+    }
+  }), /*#__PURE__*/React.createElement("select", {
+    value: stFilter,
+    onChange: e => setStFilter(e.target.value),
+    style: {
+      height: 34,
+      padding: "0 10px",
+      borderRadius: 8,
+      border: "1px solid var(--line)",
+      background: "var(--bg)",
+      fontFamily: "inherit",
+      fontSize: 12.5
+    }
+  }, /*#__PURE__*/React.createElement("option", {
+    value: "all"
+  }, "Todos"), /*#__PURE__*/React.createElement("option", {
+    value: "pend"
+  }, "Faltan por llamar"), (window.CALL_STATES || []).map(s => /*#__PURE__*/React.createElement("option", {
+    key: s.id,
+    value: s.id
+  }, s.label))), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-sm",
+    title: "Exportar esta lista a CSV",
+    onClick: () => {
+      const rows = list.map(p => {
+        const e = C[(sel ? sel.id : "") + "|" + p.id] || {};
+        const st = getCallState(e.s);
+        return {
+          nombre: fullName(p),
+          cargo: p.role || "",
+          iglesia: p.church || "",
+          tel: phonesOf(p).map(fmtTel).join(" / "),
+          correo: mailsOf(p).join(" / "),
+          ciudad: p.city || "",
+          estado: st ? st.label : "",
+          nota: e.n || ""
+        };
+      });
+      exportCSV((pr.name + "_" + (sel ? sel.city : "") + "_por_contactar.csv").replace(/[^a-z0-9._-]/gi, "_"), [{
+        key: "nombre",
+        label: "Nombre"
+      }, {
+        key: "cargo",
+        label: "Cargo"
+      }, {
+        key: "iglesia",
+        label: "Iglesia"
+      }, {
+        key: "tel",
+        label: "Teléfono"
+      }, {
+        key: "correo",
+        label: "Correo"
+      }, {
+        key: "ciudad",
+        label: "Ciudad"
+      }, {
+        key: "estado",
+        label: "Estado"
+      }, {
+        key: "nota",
+        label: "Nota"
+      }], rows);
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "download",
+    size: 13
+  }), " Exportar")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 12.5,
+      color: "var(--ink-3)",
+      marginBottom: 12
+    }
+  }, list.length, " de ", counts.total, " contactos \xB7 ", /*#__PURE__*/React.createElement("b", {
+    style: {
+      color: "var(--ink-2)"
+    }
+  }, counts.marcados), " llamados \xB7", " ", /*#__PURE__*/React.createElement("b", {
+    style: {
+      color: "var(--good)"
+    }
+  }, counts.si), " dijeron que s\xED \xB7 ", counts.tel, " con tel\xE9fono", calls === null && /*#__PURE__*/React.createElement("span", null, " \xB7 cargando lo marcado\u2026")), counts.total === 0 && /*#__PURE__*/React.createElement("div", {
+    className: "empty",
+    style: {
+      padding: "30px 20px"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontWeight: 600,
+      marginBottom: 6
+    }
+  }, "Esta funci\xF3n no tiene a nadie todav\xEDa"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 13,
+      color: "var(--ink-3)"
+    }
+  }, "Abre ", /*#__PURE__*/React.createElement("b", null, "Editar"), " y pon una etiqueta del CRM, unas ciudades o unos ZIP para que se arme la lista.")), list.slice(0, shown).map(p => {
+    const e = C[(sel ? sel.id : "") + "|" + p.id] || {};
+    const st = getCallState(e.s);
+    const tels = phonesOf(p),
+      mails = mailsOf(p);
+    const t0 = tels[0] || "",
+      m0 = mails[0] || "";
+    return /*#__PURE__*/React.createElement("div", {
+      key: p.id,
+      style: {
+        border: "1px solid var(--line)",
+        borderLeft: st ? "4px solid " + st.color : "4px solid transparent",
+        borderRadius: 10,
+        padding: "11px 13px",
+        marginBottom: 8,
+        background: st ? st.bg : "var(--bg)"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        alignItems: "center",
+        gap: 10,
+        flexWrap: "wrap"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "av-circle",
+      style: {
+        background: p.color,
+        width: 32,
+        height: 32,
+        fontSize: 11.5,
+        flexShrink: 0
+      }
+    }, initials(fullName(p))), /*#__PURE__*/React.createElement("div", {
+      style: {
+        flex: "1 1 200px",
+        minWidth: 0
+      }
+    }, /*#__PURE__*/React.createElement(GoLink, {
+      route: {
+        name: "person",
+        id: p.id
+      },
+      style: {
+        fontWeight: 700,
+        fontSize: 14
+      }
+    }, fullName(p)), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 12,
+        color: "var(--ink-3)"
+      }
+    }, [p.titulo || p.role, p.church, p.city].filter(Boolean).join(" · ") || "—"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 11.5,
+        color: "var(--ink-4)"
+      }
+    }, [tels.map(fmtTel).join("  |  "), mails.join("  |  ")].filter(Boolean).join("  |  ") || "sin teléfono ni correo")), st && /*#__PURE__*/React.createElement("span", {
+      style: {
+        padding: "3px 10px",
+        borderRadius: 8,
+        fontSize: 11.5,
+        fontWeight: 700,
+        background: "#fff",
+        color: st.color,
+        border: "1px solid " + st.color + "55"
+      }
+    }, st.label)), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        gap: 6,
+        flexWrap: "wrap",
+        marginTop: 9
+      }
+    }, t0 ? /*#__PURE__*/React.createElement("a", {
+      className: "btn btn-sm btn-primary",
+      href: "tel:+1" + t0,
+      style: {
+        textDecoration: "none"
+      }
+    }, /*#__PURE__*/React.createElement(Icon, {
+      name: "phone",
+      size: 13
+    }), " Llamar") : /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-sm",
+      disabled: true,
+      style: {
+        opacity: .4
+      }
+    }, /*#__PURE__*/React.createElement(Icon, {
+      name: "phone",
+      size: 13
+    }), " Llamar"), t0 && /*#__PURE__*/React.createElement("a", {
+      className: "btn btn-sm",
+      href: "zoomphonecall://+1" + t0,
+      title: "Marcar este n\xFAmero desde Zoom (requiere Zoom Phone)",
+      style: {
+        textDecoration: "none",
+        background: "#0B5CFF",
+        color: "#fff",
+        borderColor: "#0B5CFF"
+      }
+    }, "Llamar por Zoom"), t0 && /*#__PURE__*/React.createElement("a", {
+      className: "btn btn-sm",
+      href: "https://wa.me/1" + t0,
+      target: "_blank",
+      rel: "noopener noreferrer",
+      style: {
+        textDecoration: "none"
+      }
+    }, "WhatsApp"), t0 && /*#__PURE__*/React.createElement("a", {
+      className: "btn btn-sm",
+      href: "sms:+1" + t0,
+      style: {
+        textDecoration: "none"
+      }
+    }, "SMS"), m0 && /*#__PURE__*/React.createElement("a", {
+      className: "btn btn-sm",
+      href: "mailto:" + m0,
+      style: {
+        textDecoration: "none"
+      }
+    }, /*#__PURE__*/React.createElement(Icon, {
+      name: "mail",
+      size: 13
+    }), " Correo"), sel && sel.rsvpUrl && /*#__PURE__*/React.createElement("a", {
+      className: "btn btn-sm",
+      href: sel.rsvpUrl,
+      target: "_blank",
+      rel: "noopener noreferrer",
+      style: {
+        textDecoration: "none"
+      }
+    }, "Registrar RSVP")), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        gap: 6,
+        flexWrap: "wrap",
+        marginTop: 8,
+        alignItems: "center"
+      }
+    }, (window.CALL_STATES || []).map(s => {
+      const on = e.s === s.id;
+      return /*#__PURE__*/React.createElement("button", {
+        key: s.id,
+        onClick: () => mark(p.id, s.id),
+        className: "btn btn-sm",
+        style: {
+          borderRadius: 999,
+          fontSize: 11.5,
+          padding: "4px 11px",
+          height: "auto",
+          background: on ? s.color : "var(--bg)",
+          color: on ? "#fff" : "var(--ink-2)",
+          borderColor: on ? s.color : "var(--line)"
+        }
+      }, s.label);
+    }), /*#__PURE__*/React.createElement("input", {
+      value: notes[p.id] !== undefined ? notes[p.id] : e.n || "",
+      onChange: ev => setNotes(n => Object.assign({}, n, {
+        [p.id]: ev.target.value
+      })),
+      onBlur: ev => {
+        if (ev.target.value !== (e.n || "")) setNote(p.id, ev.target.value);
+      },
+      placeholder: "Nota de la llamada\u2026",
+      style: {
+        flex: "1 1 160px",
+        minWidth: 140,
+        height: 30,
+        fontSize: 12
+      }
+    })));
+  }), list.length > shown && /*#__PURE__*/React.createElement("button", {
+    className: "btn",
+    style: {
+      width: "100%",
+      marginTop: 6
+    },
+    onClick: () => setShown(s => s + 200)
+  }, "Mostrar m\xE1s (", list.length - shown, " restantes)"));
+};
+window.CallListView = CallListView;
+
 // ─── Project Detail ───
 const ProjectDetailView = ({
   id,
@@ -18094,6 +18938,9 @@ const ProjectDetailView = ({
   const tabs = [{
     id: "participantes",
     label: "Participantes (" + members.length + ")"
+  }, {
+    id: "contactar",
+    label: "Por contactar" + ((pr.screenings || []).length ? " (" + (pr.screenings || []).length + ")" : "")
   }, {
     id: "archivos",
     label: "Archivos" + (projectAttachments.length > 0 ? " (" + projectAttachments.length + ")" : "")
@@ -18580,7 +19427,12 @@ const ProjectDetailView = ({
     onClick: () => onRemoveMember(pr.id, p.id)
   }, /*#__PURE__*/React.createElement(Icon, {
     name: "x"
-  })))))), tab === "archivos" && /*#__PURE__*/React.createElement("div", {
+  })))))), tab === "contactar" && /*#__PURE__*/React.createElement(CallListView, {
+    pr: pr,
+    data: data,
+    lang: lang,
+    onUpdateProject: onUpdateProject
+  }), tab === "archivos" && /*#__PURE__*/React.createElement("div", {
     className: "section"
   }, /*#__PURE__*/React.createElement("h3", null, "Archivos y fotos"), /*#__PURE__*/React.createElement("div", {
     className: "section-body"
