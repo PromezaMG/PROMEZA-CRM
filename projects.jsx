@@ -348,64 +348,134 @@ const ScreeningEditor = ({ initial, onSave, onCancel }) => {
   );
 };
 
-// Arma una página suelta (un solo archivo) con la lista de una función:
-// se abre con doble clic, funciona en el teléfono y se puede subir a Netlify.
-const buildStandalonePage = (pr, sc, rows) => {
+// Nombre del estado a partir de "Miami, FL".
+const CALL_STATE_NAMES = { AL:"Alabama", AZ:"Arizona", AR:"Arkansas", CA:"California", CO:"Colorado", CT:"Connecticut",
+  DE:"Delaware", FL:"Florida", GA:"Georgia", ID:"Idaho", IL:"Illinois", IN:"Indiana", IA:"Iowa", KS:"Kansas",
+  KY:"Kentucky", LA:"Luisiana", ME:"Maine", MD:"Maryland", MA:"Massachusetts", MI:"Michigan", MN:"Minnesota",
+  MS:"Misisipi", MO:"Misuri", MT:"Montana", NE:"Nebraska", NV:"Nevada", NH:"Nuevo Hampshire", NJ:"Nueva Jersey",
+  NM:"Nuevo México", NY:"Nueva York", NC:"Carolina del Norte", ND:"Dakota del Norte", OH:"Ohio", OK:"Oklahoma",
+  OR:"Oregón", PA:"Pensilvania", PR:"Puerto Rico", RI:"Rhode Island", SC:"Carolina del Sur", SD:"Dakota del Sur",
+  TN:"Tennessee", TX:"Texas", UT:"Utah", VT:"Vermont", VA:"Virginia", WA:"Washington", WV:"Virginia Occidental",
+  WI:"Wisconsin", WY:"Wyoming", DC:"Washington D. C." };
+const stateOfCity = (city) => {
+  const m = String(city || "").match(/,\s*([A-Za-z]{2})\s*$/);
+  const c = m ? m[1].toUpperCase() : "";
+  return CALL_STATE_NAMES[c] || "Sin estado";
+};
+
+// Arma una página suelta (un solo archivo) con TODAS las funciones del proyecto,
+// agrupadas por estado. Se abre con doble clic, sirve en el teléfono y se puede
+// subir a Netlify. Los datos van dentro; no necesita internet.
+const buildStandalonePage = (pr, groups) => {
+  const payload = {
+    n: pr.name || "Proyecto",
+    g: groups.map(g => ({
+      st: stateOfCity(g.sc.city),
+      ci: g.sc.city || "", d: g.sc.date ? fmtDate(g.sc.date, "es") : "", t: g.sc.time || "",
+      v: g.sc.venue || "", a: g.sc.address || "", r: g.sc.rsvpUrl || "", sh: g.sc.sheetUrl || "",
+      rows: g.rows,
+    })),
+  };
+  const json = JSON.stringify(payload).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+
+  const css = ':root{--bg:#FBF9EF;--ink:#3F3F3F;--mar:#662B32;--card:#FFFDF6;--line:#E6DFCD}' +
+    '*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Jost,Futura,"Century Gothic",system-ui,sans-serif}' +
+    'header{background:var(--mar);color:#fff;padding:16px 18px}header h1{margin:0;font-size:22px;text-transform:uppercase;letter-spacing:.01em}' +
+    'header p{margin:5px 0 0;font-size:13px;opacity:.9}' +
+    '.w{max-width:960px;margin:0 auto;padding:14px}' +
+    '.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0 10px;border-bottom:1px solid var(--line);margin-bottom:14px}' +
+    '#q{width:100%;padding:12px 13px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff;min-height:44px}' +
+    '.chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}' +
+    '.chips button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:9px 14px;font:inherit;font-size:13px;cursor:pointer;min-height:40px}' +
+    '.chips button[aria-pressed=true]{background:var(--mar);color:#fff;border-color:var(--mar)}' +
+    '.sec>h2{margin:22px 0 4px;font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--mar);border-bottom:2px solid var(--mar);padding-bottom:5px}' +
+    '.fn{background:var(--mar);color:#fff;border-radius:11px;padding:12px 15px;margin:14px 0 10px}' +
+    '.fn h3{margin:0;font-size:16px;text-transform:uppercase}' +
+    '.fn p{margin:4px 0 0;font-size:12.5px;opacity:.9}' +
+    '.fn a{display:inline-block;margin:9px 7px 0 0;background:#fff;color:var(--mar);text-decoration:none;font-weight:700;font-size:12px;padding:9px 13px;border-radius:9px;min-height:38px}' +
+    '.c{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--mar);border-radius:11px;padding:12px 14px;margin-bottom:9px}' +
+    '.c[data-s=si]{border-left-color:#047857}.c[data-s=nova]{opacity:.62}.c[data-s=nocontesto]{border-left-color:#b45309}' +
+    '.c h4{margin:0;font-size:16px;color:var(--mar);display:flex;gap:8px;align-items:center;flex-wrap:wrap}' +
+    '.b{font-size:11px;font-weight:700;border:1px solid;border-radius:6px;padding:1px 8px;background:#fff}' +
+    '.m{margin:3px 0 0;font-size:13px}.d{margin:2px 0 0;font-size:12.5px;opacity:.72;word-break:break-word}' +
+    '.nt{margin:7px 0 0;font-size:12.5px;background:#fff;border-left:3px solid var(--line);padding:5px 9px;border-radius:0 6px 6px 0}' +
+    '.a{margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px}' +
+    '.a a{text-decoration:none;border:1px solid var(--mar);color:var(--mar);background:#fff;border-radius:8px;padding:9px 13px;font-size:13px;font-weight:600;min-height:42px;display:flex;align-items:center;justify-content:center}' +
+    '.a a.k{background:var(--mar);color:#fff}' +
+    '.cnt{font-size:12.5px;opacity:.75;margin:0 0 10px}' +
+    '.none{padding:26px 4px;opacity:.7;font-size:14px}' +
+    'a:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid var(--mar);outline-offset:2px}' +
+    '@media(max-width:600px){.a a{flex:1 1 calc(50% - 3px)}header h1{font-size:19px}}' +
+    '@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}';
+
+  const js = 'var D=' + json + ';\n' +
+    'var EST={llamado:["Llamado","#4338ca"],si:["Si va","#047857"],nocontesto:["No contesto","#b45309"],nova:["No va","#64748b"]};\n' +
+    'var fEst="",fLlam="",q="";\n' +
+    'function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(m){return {"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;"}[m]})}\n' +
+    'function tel(d){return "("+d.slice(0,3)+") "+d.slice(3,6)+"-"+d.slice(6)}\n' +
+    'function ok(r){if(fLlam==="pend"){if(r.s)return false}else if(fLlam&&r.s!==fLlam)return false;\n' +
+    ' if(!q)return true;var h=((r.n||"")+" "+(r.c||"")+" "+(r.g||"")+" "+(r.ci||"")+" "+(r.p||[]).join(" ")+" "+(r.e||[]).join(" ")+" "+(r.t||"")).toLowerCase();return h.indexOf(q)>=0}\n' +
+    'function card(r,f){var t0=(r.p||[])[0]||"",m0=(r.e||[])[0]||"",E=EST[r.s];\n' +
+    ' return "<article class=\\"c\\""+(r.s?" data-s=\\""+esc(r.s)+"\\"":"")+">"+\n' +
+    '  "<h4>"+esc(r.n)+(E?"<span class=\\"b\\" style=\\"color:"+E[1]+";border-color:"+E[1]+"55\\">"+E[0]+"</span>":"")+"</h4>"+\n' +
+    '  "<p class=\\"m\\">"+esc([r.c,r.g,r.ci].filter(Boolean).join(" \\u00b7 "))+"</p>"+\n' +
+    '  "<p class=\\"d\\">"+esc([(r.p||[]).map(tel).join("  |  "),(r.e||[]).join("  |  ")].filter(Boolean).join("  |  ")||"sin telefono ni correo")+"</p>"+\n' +
+    '  (r.t?"<p class=\\"nt\\">"+esc(r.t)+"</p>":"")+\n' +
+    '  "<p class=\\"a\\">"+(t0?"<a class=\\"k\\" href=\\"tel:+1"+t0+"\\">Llamar</a>":"")+\n' +
+    '   (t0?"<a href=\\"zoomphonecall://+1"+t0+"\\">Zoom</a>":"")+\n' +
+    '   (t0?"<a href=\\"https://wa.me/1"+t0+"\\" target=\\"_blank\\" rel=\\"noopener\\">WhatsApp</a>":"")+\n' +
+    '   (t0?"<a href=\\"sms:+1"+t0+"\\">SMS</a>":"")+\n' +
+    '   (m0?"<a href=\\"mailto:"+esc(m0)+"\\">Correo</a>":"")+\n' +
+    '   (f.r?"<a href=\\""+esc(f.r)+"\\" target=\\"_blank\\" rel=\\"noopener\\">RSVP</a>":"")+"</p></article>"}\n' +
+    'function render(){var out="",tot=0,vis=0;\n' +
+    ' var sts=[];D.g.forEach(function(f){if(sts.indexOf(f.st)<0)sts.push(f.st)});sts.sort();\n' +
+    ' sts.forEach(function(st){ if(fEst&&fEst!==st)return;\n' +
+    '  var fns=D.g.filter(function(f){return f.st===st});\n' +
+    '  var body="",n=0;\n' +
+    '  fns.forEach(function(f){var rs=(f.rows||[]).filter(ok);n+=rs.length;\n' +
+    '   body+="<div class=\\"fn\\"><h3>"+esc(f.ci)+"</h3><p>"+esc([f.d,f.t,f.v,f.a].filter(Boolean).join(" \\u00b7 "))+"</p>"+\n' +
+    '    (f.r?"<a href=\\""+esc(f.r)+"\\" target=\\"_blank\\" rel=\\"noopener\\">Formulario RSVP</a>":"")+\n' +
+    '    (f.sh?"<a href=\\""+esc(f.sh)+"\\" target=\\"_blank\\" rel=\\"noopener\\">Sheet de registro</a>":"")+"</div>"+\n' +
+    '    "<p class=\\"cnt\\">"+rs.length+" de "+(f.rows||[]).length+" contactos</p>"+\n' +
+    '    (rs.length?rs.map(function(r){return card(r,f)}).join(""):"<p class=\\"none\\">Nadie con ese filtro en esta funcion.</p>")});\n' +
+    '  fns.forEach(function(f){tot+=(f.rows||[]).length});vis+=n;\n' +
+    '  out+="<section class=\\"sec\\"><h2>"+esc(st)+" \\u00b7 "+fns.length+" funcion"+(fns.length>1?"es":"")+" \\u00b7 "+n+" contactos</h2>"+body+"</section>"});\n' +
+    ' document.getElementById("list").innerHTML=out||"<p class=\\"none\\">Nada que mostrar.</p>";\n' +
+    ' document.getElementById("tot").textContent=vis}\n' +
+    'document.getElementById("q").addEventListener("input",function(e){q=e.target.value.trim().toLowerCase();render()});\n' +
+    'document.querySelectorAll("[data-est]").forEach(function(b){b.addEventListener("click",function(){\n' +
+    ' fEst=b.dataset.est;document.querySelectorAll("[data-est]").forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});render()})});\n' +
+    'document.querySelectorAll("[data-llam]").forEach(function(b){b.addEventListener("click",function(){\n' +
+    ' fLlam=b.dataset.llam;document.querySelectorAll("[data-llam]").forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});render()})});\n' +
+    'render();';
+
   const esc = (x) => String(x == null ? "" : x).replace(/[&<>"]/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
-  const EST = { llamado: ["Llamado", "#4338ca"], si: ["Si va", "#047857"], nocontesto: ["No contesto", "#b45309"], nova: ["No va", "#64748b"] };
-  const tel = (d) => "(" + d.slice(0, 3) + ") " + d.slice(3, 6) + "-" + d.slice(6);
-  const cards = rows.map(r => {
-    const t0 = (r.p || [])[0] || "", m0 = (r.e || [])[0] || "";
-    const est = EST[r.s];
-    return '<article class="c"' + (r.s ? ' data-s="' + esc(r.s) + '"' : '') + '>' +
-      '<h2>' + esc(r.n) + (est ? '<span class="b" style="color:' + est[1] + ';border-color:' + est[1] + '55">' + est[0] + '</span>' : '') + '</h2>' +
-      '<p class="m">' + esc([r.c, r.g, r.ci].filter(Boolean).join(" \u00b7 ")) + '</p>' +
-      '<p class="d">' + esc([(r.p || []).map(tel).join("  |  "), (r.e || []).join("  |  ")].filter(Boolean).join("  |  ") || "sin telefono ni correo") + '</p>' +
-      (r.t ? '<p class="n">' + esc(r.t) + '</p>' : '') +
-      '<p class="a">' +
-        (t0 ? '<a class="k" href="tel:+1' + t0 + '">Llamar</a>' : '') +
-        (t0 ? '<a href="zoomphonecall://+1' + t0 + '">Zoom</a>' : '') +
-        (t0 ? '<a href="https://wa.me/1' + t0 + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
-        (t0 ? '<a href="sms:+1' + t0 + '">SMS</a>' : '') +
-        (m0 ? '<a href="mailto:' + esc(m0) + '">Correo</a>' : '') +
-        (sc && sc.rsvpUrl ? '<a href="' + esc(sc.rsvpUrl) + '" target="_blank" rel="noopener">RSVP</a>' : '') +
-      '</p></article>';
-  }).join("");
-  const head = [sc && sc.date ? fmtDate(sc.date, "es") : "", sc && sc.time ? sc.time : "", sc && sc.venue ? sc.venue : "", sc && sc.address ? sc.address : ""].filter(Boolean).join(" \u00b7 ");
-  const enlaces = [
-    sc && sc.rsvpUrl ? '<a href="' + esc(sc.rsvpUrl) + '" target="_blank" rel="noopener">Formulario RSVP</a>' : '',
-    sc && sc.sheetUrl ? '<a href="' + esc(sc.sheetUrl) + '" target="_blank" rel="noopener">Sheet de registro</a>' : '',
-  ].filter(Boolean).join("");
-  const js = "var q=document.getElementById('q'),cs=[].slice.call(document.querySelectorAll('.c'));" +
-    "q.addEventListener('input',function(){var v=q.value.toLowerCase();var n=0;" +
-    "cs.forEach(function(c){var ok=c.textContent.toLowerCase().indexOf(v)>=0;c.style.display=ok?'':'none';if(ok)n++;});" +
-    "document.getElementById('n').textContent=n;});";
+  const estados = [];
+  groups.forEach(g => { const st = stateOfCity(g.sc.city); if (estados.indexOf(st) < 0) estados.push(st); });
+  estados.sort();
+  const total = groups.reduce((a, g) => a + (g.rows || []).length, 0);
+  const chipsEstado = '<button data-est="" aria-pressed="true">Todos los estados</button>' +
+    estados.map(st => '<button data-est="' + esc(st) + '" aria-pressed="false">' + esc(st) + '</button>').join("");
+  const chipsLlam = '<button data-llam="" aria-pressed="true">Todos</button>' +
+    '<button data-llam="pend" aria-pressed="false">Faltan por llamar</button>' +
+    '<button data-llam="si" aria-pressed="false">Si va</button>' +
+    '<button data-llam="llamado" aria-pressed="false">Llamado</button>' +
+    '<button data-llam="nocontesto" aria-pressed="false">No contesto</button>' +
+    '<button data-llam="nova" aria-pressed="false">No va</button>';
+
   return '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<meta name="robots" content="noindex,nofollow">' +
-    '<title>' + esc(pr.name) + " \u2014 " + esc(sc ? sc.city : "") + '</title><style>' +
-    ':root{--bg:#FBF9EF;--ink:#3F3F3F;--mar:#662B32;--card:#FFFDF6;--line:#E6DFCD}' +
-    '*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Jost,Futura,"Century Gothic",system-ui,sans-serif}' +
-    'header{background:var(--mar);color:#fff;padding:16px 18px}header h1{margin:0;font-size:21px;text-transform:uppercase;letter-spacing:.01em}' +
-    'header p{margin:5px 0 0;font-size:13px;opacity:.9}header a{display:inline-block;margin:10px 8px 0 0;background:#fff;color:var(--mar);text-decoration:none;font-weight:700;font-size:12px;padding:8px 13px;border-radius:9px}' +
-    '.w{max-width:900px;margin:0 auto;padding:14px}' +
-    '#q{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff;margin-bottom:6px}' +
-    '.s{font-size:12.5px;opacity:.75;margin:0 0 12px}' +
-    '.c{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--mar);border-radius:11px;padding:12px 14px;margin-bottom:9px}' +
-    '.c[data-s=si]{border-left-color:#047857}.c[data-s=nova]{opacity:.65}.c[data-s=nocontesto]{border-left-color:#b45309}' +
-    '.c h2{margin:0;font-size:16px;color:var(--mar);display:flex;gap:8px;align-items:center;flex-wrap:wrap}' +
-    '.b{font-size:11px;font-weight:700;border:1px solid;border-radius:6px;padding:1px 8px;background:#fff}' +
-    '.m{margin:3px 0 0;font-size:13px}.d{margin:2px 0 0;font-size:12.5px;opacity:.7;word-break:break-word}' +
-    '.n{margin:7px 0 0;font-size:12.5px;background:#fff;border-left:3px solid var(--line);padding:5px 9px;border-radius:0 6px 6px 0}' +
-    '.a{margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px}' +
-    '.a a{text-decoration:none;border:1px solid var(--mar);color:var(--mar);background:#fff;border-radius:8px;padding:9px 13px;font-size:13px;font-weight:600;min-height:40px;display:flex;align-items:center}' +
-    '.a a.k{background:var(--mar);color:#fff}' +
-    'a:focus-visible,input:focus-visible{outline:3px solid var(--mar);outline-offset:2px}' +
-    '@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}' +
-    '</style></head><body><header><h1>' + esc(pr.name) + " \u2014 " + esc(sc ? sc.city : "") + '</h1>' +
-    '<p>' + esc(head) + '</p>' + enlaces + '</header><div class="w">' +
-    '<input id="q" type="search" placeholder="Buscar nombre, iglesia, telefono..." aria-label="Buscar en la lista">' +
-    '<p class="s"><b id="n">' + rows.length + '</b> contactos</p>' + cards + '</div><script>' + js + "<" + "/script></body></html>";
+    '<title>' + esc(pr.name) + '</title><style>' + css + '</style></head><body>' +
+    '<header><h1>' + esc(pr.name) + '</h1><p>' + groups.length + ' funciones \u00b7 ' + estados.length +
+    ' estado' + (estados.length > 1 ? "s" : "") + ' \u00b7 ' + total + ' contactos \u00b7 generado el ' +
+    esc(new Date().toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })) + '</p></header>' +
+    '<div class="w"><div class="bar">' +
+    '<input id="q" type="search" placeholder="Buscar nombre, iglesia, telefono, correo..." aria-label="Buscar en toda la lista">' +
+    '<div class="chips" role="group" aria-label="Filtrar por estado">' + chipsEstado + '</div>' +
+    '<div class="chips" role="group" aria-label="Filtrar por como quedo la llamada">' + chipsLlam + '</div>' +
+    '<p class="cnt" role="status" aria-live="polite"><b id="tot">' + total + '</b> contactos a la vista</p>' +
+    '</div><div id="list"></div></div><script>' + js + "<" + "/script></body></html>";
 };
 
 // ─── Vista POR CONTACTAR ───
@@ -608,20 +678,31 @@ const CallListView = ({ pr, data, lang, onUpdateProject }) => {
             { key: "estado", label: "Estado" }, { key: "nota", label: "Nota" },
           ], rows);
         }}><Icon name="download" size={13} /> CSV</button>
-        <button className="btn btn-sm" title="Genera una página web con esta lista, para subirla a Netlify o abrirla en el teléfono"
+        <button className="btn btn-sm" title="Genera una página web con TODAS las funciones, agrupadas por estado: para abrirla en el teléfono o subirla a Netlify"
           onClick={() => {
-            const rows = list.map(p => {
-              const e = C[(sel ? sel.id : "") + "|" + p.id] || {};
-              return { n: fullName(p), c: p.titulo || p.role || "", g: p.church || "", ci: p.city || "",
-                       p: phonesOf(p), e: mailsOf(p), s: e.s || "", t: e.n || "" };
-            });
-            const html = buildStandalonePage(pr, sel, rows);
-            const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-            const a = document.createElement("a");
-            a.href = URL.createObjectURL(blob);
-            a.download = ((pr.name || "lista") + "-" + (sel ? sel.city : "")).replace(/[^a-z0-9]+/gi, "-").toLowerCase() + ".html";
-            document.body.appendChild(a); a.click();
-            setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+            const groups = (pr.screenings || []).map(s2 => ({
+              sc: s2,
+              rows: peopleForScreening(data.personas || [], s2).map(p => {
+                const e = C[s2.id + "|" + p.id] || {};
+                return { n: fullName(p), c: p.titulo || p.role || "", g: p.church || "", ci: p.city || "",
+                         p: phonesOf(p), e: mailsOf(p), s: e.s || "", t: e.n || "" };
+              }),
+            }));
+            const html = buildStandalonePage(pr, groups);
+            const nombre = (pr.name || "lista").replace(/[^a-z0-9]+/gi, "-").toLowerCase() + "-por-estado.html";
+            try {
+              const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url; a.download = nombre; a.rel = "noopener";
+              document.body.appendChild(a); a.click();
+              setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
+            } catch (err) {
+              // Si el navegador no deja descargar (algunos en el teléfono), se abre en una pestaña.
+              const w = window.open("", "_blank");
+              if (w) { w.document.write(html); w.document.close(); }
+              else alert("El navegador bloqueó la descarga. Permite las ventanas emergentes e inténtalo otra vez.");
+            }
           }}><Icon name="globe" size={13} /> Página web</button>
       </div>
 
