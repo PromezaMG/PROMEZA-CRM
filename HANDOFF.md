@@ -1,6 +1,6 @@
 # PROMEZA CRM — Traspaso de contexto (para Claude Code)
 
-> Documento para continuar el trabajo en otra máquina (MacBook). Léelo completo antes de tocar nada. Última actualización: **v236** (2026-08-10).
+> Documento para continuar el trabajo en otra máquina (MacBook). Léelo completo antes de tocar nada. Última actualización: **v252** (2026-12-11).
 
 ## Qué es
 CRM de la organización PROMEZA. Es una **app web (SPA en React)** servida por **GitHub Pages**, con **Airtable** como base de datos. La usuaria (Vanessa) NO es técnica — explícale todo en español, simple, y verifica antes de desplegar.
@@ -51,6 +51,25 @@ CRM de la organización PROMEZA. Es una **app web (SPA en React)** servida por *
 **Ya NO se usan tokens.** Los tokens clásicos caducaron y dieron problemas. Desde 2026-09-07 la MacBook se autentica con una **llave SSH** (`~/.ssh/id_ed25519`, sin contraseña, registrada en la cuenta con el título "promeza mg"). El remoto es `git@github.com:PromezaMG/PROMEZA-CRM.git` — ojo con las mayúsculas, `promezamg` en minúsculas funciona pero GitHub avisa de redirección.
 
 `git push` funciona directo, sin pedir nada. Para comprobar la llave: `ssh -T git@github.com` debe contestar "Hi PromezaMG!". Si algún día hay que revocarla: github.com/settings/keys → Delete (y se genera otra con `ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -N ""`, pegando la parte `.pub` en esa misma página).
+
+## Qué se hizo en la última sesión (v252)
+- **Proyectos → pestaña "Por contactar"** (`projects.jsx`): un proyecto ahora puede tener **funciones**
+  (`screenings: [{id, city, date, time, venue, address, rsvpUrl, tag, cities, zips}]`), que se agregan
+  y editan desde la propia pestaña.
+- **La lista de a quién llamar NO se guarda**: se arma en vivo filtrando `data.personas` por
+  **etiqueta del CRM**, **ciudad** o **ZIP** (cualquiera de las tres, en unión). Así no se duplican
+  contactos ni se infla el blob de `projects` (recuerda: `saveAppState` escribe un solo campo de
+  texto largo en Airtable, tope ~100 mil caracteres).
+- **Lo marcado sí se guarda**, en su propia clave de ESTADO: `calls_<idDelProyecto>`, con forma
+  `{"<idFuncion>|<idPersona>": {s, n, t}}` (estado, nota, fecha ISO). Al guardar **relee lo remoto y
+  fusiona por fecha**, para no pisar lo que marcó otra persona desde otro aparato.
+- Por contacto: Llamar (`tel:`), **Llamar por Zoom** (`zoomphonecall://`, necesita licencia Zoom Phone),
+  WhatsApp, SMS, Correo, Registrar RSVP (el enlace de la función) y su ficha del CRM. Marcas
+  Llamado / Sí va / No contestó / No va + nota, contadores, buscador, filtro y exportar a CSV.
+- **Ojo con las etiquetas "Live Like That - <sede>"**: marcan a quien YA se registró o asistió
+  (Miami tenía 10), no a quien falta por llamar. Por eso las funciones de enero 2027 se armaron por
+  ciudad y ZIP, no por etiqueta.
+- Se le pusieron sus 4 funciones de enero 2027 al proyecto `proj019` (Live Like That).
 
 ## Qué se hizo en la última sesión (v237)
 - **Parentesco entre contactos** (`profile.jsx`): nueva pestaña "Parentesco" + tarjeta en Detalles. Se guarda en `relations: [{id, type, typeOther}]` dentro de `_data` (no hizo falta tocar Airtable). Se lee como "<el otro> es <tipo> de este contacto".
