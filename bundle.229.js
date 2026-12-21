@@ -8669,11 +8669,9 @@ const PersonProfile = ({
   }, /*#__PURE__*/React.createElement("h1", {
     className: "name",
     style: {
-      margin: 0,
-      maxWidth: "100%",
-      overflow: "hidden",
-      textOverflow: "ellipsis"
-    }
+      margin: 0
+    },
+    title: fullName(p)
   }, fullName(p)), /*#__PURE__*/React.createElement("button", {
     title: p.favorite ? lang === "es" ? "Quitar de favoritos" : "Remove from favorites" : lang === "es" ? "Agregar a favoritos" : "Add to favorites",
     onClick: () => onUpdatePerson && onUpdatePerson(p.id, {
@@ -10008,7 +10006,8 @@ const EntityProfile = ({
     className: "name",
     style: {
       margin: 0
-    }
+    },
+    title: e.name
   }, e.name), /*#__PURE__*/React.createElement("button", {
     title: e.favorite ? lang === "es" ? "Quitar de favoritos" : "Remove from favorites" : lang === "es" ? "Agregar a favoritos" : "Add to favorites",
     onClick: () => onUpdateEntity && onUpdateEntity(e.id, {
