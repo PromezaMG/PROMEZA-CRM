@@ -18085,7 +18085,19 @@ const peopleForScreening = (personas, sc) => {
   const tags = String(sc.tag || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
   const cities = String(sc.cities || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
   const zips = String(sc.zips || "").split(",").map(s => s.trim()).filter(Boolean);
-  if (!tags.length && !cities.length && !zips.length) return [];
+  const ladas = String(sc.ladas || "").split(",").map(s => s.trim().replace(/\D/g, "")).filter(Boolean);
+  if (!tags.length && !cities.length && !zips.length && !ladas.length) return [];
+  // Codigos de area de todos los telefonos de la ficha (Puerto Rico = 787/939).
+  const areaCodes = p => {
+    const raw = [p.phone, p.phone2].concat((p.phones || []).map(x => x && x.value || x));
+    const out = [];
+    raw.forEach(v => {
+      let d = String(v || "").replace(/\D/g, "");
+      if (d.length === 11 && d[0] === "1") d = d.slice(1);
+      if (d.length >= 10) out.push(d.slice(0, 3));
+    });
+    return out;
+  };
   return personas.filter(p => {
     if (tags.length && (p.tags || []).some(t => tags.indexOf(String(t).trim().toLowerCase()) >= 0)) return true;
     if (cities.length && cities.indexOf(String(p.city || "").trim().toLowerCase()) >= 0) return true;
@@ -18093,6 +18105,7 @@ const peopleForScreening = (personas, sc) => {
       const z = String(p.zip || "").trim().slice(0, 5);
       if (z && zips.some(q => z.indexOf(q) === 0)) return true;
     }
+    if (ladas.length && areaCodes(p).some(a => ladas.indexOf(a) >= 0)) return true;
     return false;
   });
 };
@@ -18113,7 +18126,8 @@ const ScreeningEditor = ({
     sheetUrl: initial?.sheetUrl || "",
     tag: initial?.tag || "",
     cities: initial?.cities || "",
-    zips: initial?.zips || ""
+    zips: initial?.zips || "",
+    ladas: initial?.ladas || ""
   });
   const set = (k, v) => setF(x => ({
     ...x,
@@ -18230,7 +18244,7 @@ const ScreeningEditor = ({
       color: "var(--ink-3)",
       marginBottom: 10
     }
-  }, "Se toma del propio CRM. Llena lo que tengas: con cualquiera de los tres se arma la lista."), /*#__PURE__*/React.createElement("div", {
+  }, "Se toma del propio CRM. Llena lo que tengas: con cualquiera de los cuatro se arma la lista."), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "grid",
       gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))",
@@ -18263,6 +18277,15 @@ const ScreeningEditor = ({
     value: f.zips,
     onChange: e => set("zips", e.target.value),
     placeholder: "331, 332, 333"
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "field",
+    style: {
+      margin: 0
+    }
+  }, /*#__PURE__*/React.createElement("label", null, "Lada / codigo de area"), /*#__PURE__*/React.createElement("input", {
+    value: f.ladas,
+    onChange: e => set("ladas", e.target.value),
+    placeholder: "787, 939"
   })))), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
