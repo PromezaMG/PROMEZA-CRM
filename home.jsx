@@ -49,32 +49,84 @@ const ACCESOS = [
 const AccesosView = ({ lang, data, go }) => {
   const es = lang !== "en";
   const [q, setQ] = React.useState("");
+  // Carpetas cerradas al entrar: se abre una a la vez para que no abrume.
+  const [abierta, setAbierta] = React.useState(null);
   const needle = q.trim().toLowerCase();
+  const buscando = needle.length > 0;
   const hit = (...partes) => !needle || partes.filter(Boolean).join(" ").toLowerCase().includes(needle);
-
-  const proyectos = ((data && data.projects) || [])
-    .filter(p => (p.links || []).length > 0)
-    .map(p => ({
-      pr: p,
-      pt: (typeof getProjType === "function" ? getProjType(p.type) : { color: "#4f46e5", emoji: "📁", label: "" }),
-      links: [...(p.links || [])].sort((a, b) => (b.imp ? 1 : 0) - (a.imp ? 1 : 0)),
-    }));
-
-  const destacados = [];
-  proyectos.forEach(({ pr, pt, links }) => links.filter(l => l.imp).forEach(l => destacados.push({ ...l, _pr: pr, _pt: pt })));
-
   const emojiDe = (url) => (typeof linkKind === "function" ? linkKind(url).emoji : "🔗");
 
-  // Tarjeta grande: todo el bloque es el enlace, cómodo de tocar en el teléfono.
+  // ─── Armar las carpetas ───
+  // Primero las películas en las que se está trabajando, luego el resto de
+  // proyectos, y al final las carpetas fijas de sistemas y Drive.
+  const ARRIBA = ["narnia", "live like that"];
+  const peso = (nombre) => {
+    const n = (nombre || "").toLowerCase();
+    const i = ARRIBA.findIndex(x => n.indexOf(x) === 0 || n.indexOf(x) > -1);
+    return i < 0 ? 9 : i;
+  };
+
+  const deProyectos = ((data && data.projects) || [])
+    .filter(p => (p.links || []).length > 0)
+    .map(p => {
+      const pt = (typeof getProjType === "function" ? getProjType(p.type) : { color: "#4f46e5", emoji: "📁", label: "" });
+      return {
+        key: p.id,
+        nombre: p.name,
+        emoji: pt.emoji || "📁",
+        color: pt.color,
+        prId: p.id,
+        enCurso: peso(p.name) < 9,
+        links: [...(p.links || [])]
+          .sort((a, b) => (b.imp ? 1 : 0) - (a.imp ? 1 : 0))
+          .map(l => ({ ...l, ic: emojiDe(l.url) })),
+      };
+    })
+    .sort((a, b) => peso(a.nombre) - peso(b.nombre) || b.links.length - a.links.length);
+
+  // Las carpetas fijas no repiten lo que ya esta en un proyecto: si el enlace
+  // ya aparece arriba, aqui se omite para no verlo dos veces.
+  // El mismo documento puede venir con /edit, con ?gid= o sin nada: se compara
+  // por el id del archivo de Google, no por la direccion entera.
+  const claveUrl = (u) => {
+    const s = (u || "").split("#")[0].split("?")[0].replace(/\/$/, "");
+    const m = s.match(/\/d\/([A-Za-z0-9_-]{15,})/);
+    return m ? "gdoc:" + m[1] : s.replace(/\/edit$/, "");
+  };
+  const yaEnProyectos = new Set();
+  deProyectos.forEach(c => c.links.forEach(l => yaEnProyectos.add(claveUrl(l.url))));
+  const fijas = ACCESOS.map(sec => ({
+    key: "fijo-" + sec.grupo,
+    nombre: sec.grupo,
+    emoji: sec.items[0] && sec.items[0].ic ? sec.items[0].ic : "🔗",
+    color: sec.color,
+    links: sec.items
+      .filter(it => !yaEnProyectos.has(claveUrl(it.u)))
+      .map(it => ({ id: it.tt, label: it.tt, note: it.ds, url: it.u, ic: it.ic })),
+  })).filter(c => c.links.length > 0);
+
+  // Si una carpeta fija se llama igual que un proyecto (Flywheel), lo que le
+  // quede se mete dentro del proyecto en vez de salir dos veces con el mismo nombre.
+  const sueltas = [];
+  fijas.forEach(f => {
+    const mismo = deProyectos.find(c => c.nombre.trim().toLowerCase() === f.nombre.trim().toLowerCase());
+    if (mismo) mismo.links = [...mismo.links, ...f.links];
+    else sueltas.push(f);
+  });
+
+  const carpetas = [...deProyectos, ...sueltas];
+  const totalEnlaces = carpetas.reduce((n, c) => n + c.links.length, 0);
+
+  // ─── Piezas ───
   const Tarjeta = ({ ic, tt, ds, u, color, destacado }) => (
     <a href={u} target="_blank" rel="noopener noreferrer" title={u}
       style={{
         display: "flex", gap: 12, alignItems: "flex-start", textDecoration: "none",
         background: "var(--bg)", border: "1px solid " + (destacado ? color + "55" : "var(--line)"),
-        borderRadius: 14, padding: "14px 15px", color: "var(--ink)", minHeight: 64,
+        borderRadius: 14, padding: "13px 14px", color: "var(--ink)", minHeight: 62,
         boxShadow: destacado ? "0 2px 10px " + color + "1f" : "0 1px 2px rgba(0,0,0,.04)",
       }}>
-      <span style={{ width: 42, height: 42, borderRadius: 12, flex: "none", display: "grid", placeItems: "center", fontSize: 20, background: color + "1a" }}>{ic}</span>
+      <span style={{ width: 40, height: 40, borderRadius: 12, flex: "none", display: "grid", placeItems: "center", fontSize: 19, background: color + "1a" }}>{ic}</span>
       <span style={{ minWidth: 0, flex: 1 }}>
         <span style={{ display: "block", fontWeight: 700, fontSize: 14.5, lineHeight: 1.3 }}>{tt}</span>
         {ds && <span className="muted" style={{ display: "block", fontSize: 12.5, marginTop: 3, lineHeight: 1.4 }}>{ds}</span>}
@@ -87,20 +139,52 @@ const AccesosView = ({ lang, data, go }) => {
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 11 }}>{children}</div>
   );
 
-  const Titulo = ({ color, texto, extra, onClick }) => (
-    <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "0 0 10px", flexWrap: "wrap" }}>
-      <span style={{ width: 9, height: 9, borderRadius: "50%", background: color, flex: "none" }} />
-      <h3 style={{ margin: 0, fontSize: 14, cursor: onClick ? "pointer" : "default" }} onClick={onClick}>{texto}</h3>
-      {extra}
-    </div>
-  );
+  // Fila de carpeta: se toca entera y se despliega lo que tiene dentro.
+  const Carpeta = ({ c }) => {
+    const open = abierta === c.key;
+    const nImp = c.links.filter(l => l.imp).length;
+    return (
+      <div style={{ border: "1px solid " + (open ? c.color + "55" : "var(--line)"), borderRadius: 14, marginBottom: 10, background: "var(--bg)", overflow: "hidden", boxShadow: open ? "0 2px 12px " + c.color + "1f" : "none" }}>
+        <button onClick={() => setAbierta(open ? null : c.key)}
+          style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, padding: "13px 14px", background: open ? c.color + "0f" : "transparent", border: 0, cursor: "pointer", textAlign: "left", font: "inherit", color: "var(--ink)" }}>
+          <span style={{ width: 40, height: 40, borderRadius: 12, flex: "none", display: "grid", placeItems: "center", fontSize: 20, background: c.color + "1a" }}>{open ? "📂" : c.emoji}</span>
+          <span style={{ minWidth: 0, flex: 1 }}>
+            <span style={{ display: "block", fontWeight: 700, fontSize: 15, lineHeight: 1.3 }}>
+              {c.nombre}
+              {c.enCurso && <span style={{ marginLeft: 8, fontSize: 10.5, fontWeight: 700, letterSpacing: ".04em", textTransform: "uppercase", color: c.color, background: c.color + "1f", borderRadius: 999, padding: "2px 7px", verticalAlign: "middle" }}>{es ? "en curso" : "active"}</span>}
+            </span>
+            <span className="muted" style={{ display: "block", fontSize: 12.5, marginTop: 2 }}>
+              {c.links.length} {es ? (c.links.length === 1 ? "enlace" : "enlaces") : "links"}
+              {nImp > 0 && " · " + nImp + " ⭐"}
+            </span>
+          </span>
+          <span style={{ color: "var(--ink-3)", flex: "none", fontSize: 13, transform: open ? "rotate(90deg)" : "none", transition: "transform .15s" }}>▶</span>
+        </button>
+        {open && (
+          <div style={{ padding: "4px 14px 14px" }}>
+            <Rejilla>
+              {c.links.map(l => (
+                <Tarjeta key={l.id} ic={l.ic} tt={(l.imp ? "⭐ " : "") + l.label} ds={l.note} u={l.url} color={c.color} destacado={!!l.imp} />
+              ))}
+            </Rejilla>
+            {c.prId && (
+              <div style={{ marginTop: 11 }}>
+                <GoLink route={{ name: "project", id: c.prId }} className="btn btn-sm btn-ghost" style={{ fontSize: 11.5 }}>
+                  {es ? "Abrir el proyecto →" : "Open project →"}
+                </GoLink>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
 
-  const destFiltrados = destacados.filter(l => hit(l.label, l.note, l.url, l._pr.name));
-  const fijos = ACCESOS.map(sec => ({ ...sec, items: sec.items.filter(it => hit(it.tt, it.ds, it.u)) })).filter(sec => sec.items.length);
-  const proyFiltrados = proyectos
-    .map(g => ({ ...g, links: g.links.filter(l => hit(l.label, l.note, l.url, g.pr.name)) }))
-    .filter(g => g.links.length);
-  const nada = destFiltrados.length === 0 && fijos.length === 0 && proyFiltrados.length === 0;
+  // ─── Buscando: lista plana, sin carpetas ───
+  const encontrados = [];
+  if (buscando) carpetas.forEach(c => c.links.forEach(l => {
+    if (hit(l.label, l.note, l.url, c.nombre)) encontrados.push({ ...l, _c: c });
+  }));
 
   return (
     <div style={{ maxWidth: 980, margin: "0 auto" }}>
@@ -108,63 +192,54 @@ const AccesosView = ({ lang, data, go }) => {
         <div>
           <h1 className="page-title">{es ? "Enlaces" : "Links"}</h1>
           <p className="page-sub">
-            {es ? "Todo lo que se usa a diario, en un solo lugar. Toca una tarjeta y abre en una pestaña nueva."
-                : "Everything you use daily, in one place. Tap a card to open in a new tab."}
+            {es ? "Toca una carpeta para ver sus enlaces. O busca aquí abajo y te los muestro todos juntos."
+                : "Tap a folder to see its links, or search below."}
           </p>
         </div>
       </div>
 
-      <div style={{ position: "relative", marginBottom: 20 }}>
+      <div style={{ position: "relative", marginBottom: 18 }}>
         <input value={q} onChange={e => setQ(e.target.value)}
-          placeholder={es ? "Buscar un enlace…  (sheet, formulario, Narnia, Miami…)" : "Search a link…"}
+          placeholder={es ? "Buscar entre los " + totalEnlaces + " enlaces…  (sheet, trailer, Miami…)" : "Search " + totalEnlaces + " links…"}
           style={{ width: "100%", height: 46, fontSize: 15, padding: "0 14px 0 38px", borderRadius: 12, border: "1px solid var(--line)", background: "var(--bg)", fontFamily: "inherit" }} />
         <span style={{ position: "absolute", left: 13, top: 13, color: "var(--ink-3)" }}><Icon name="search" size={17} /></span>
         {q && <button className="btn btn-sm btn-ghost" onClick={() => setQ("")} style={{ position: "absolute", right: 6, top: 7 }}><Icon name="x" /></button>}
       </div>
 
-      {destFiltrados.length > 0 && (
-        <div style={{ marginBottom: 24 }}>
-          <Titulo color="#f59e0b" texto={"⭐ " + (es ? "Los más usados" : "Most used")} />
-          <Rejilla>
-            {destFiltrados.map(l => (
-              <Tarjeta key={l._pr.id + l.id} ic={emojiDe(l.url)} tt={l.label}
-                ds={l._pr.name + (l.note ? " · " + l.note : "")} u={l.url} color={l._pt.color} destacado />
-            ))}
-          </Rejilla>
+      {buscando ? (
+        encontrados.length ? (
+          <div>
+            <div className="muted" style={{ fontSize: 12.5, margin: "0 0 10px" }}>
+              {encontrados.length} {es ? "resultado" + (encontrados.length === 1 ? "" : "s") : "results"}
+            </div>
+            <Rejilla>
+              {encontrados.map(l => (
+                <Tarjeta key={l._c.key + l.id} ic={l.ic} tt={(l.imp ? "⭐ " : "") + l.label}
+                  ds={l._c.nombre + (l.note ? " · " + l.note : "")} u={l.url} color={l._c.color} destacado={!!l.imp} />
+              ))}
+            </Rejilla>
+          </div>
+        ) : (
+          <div className="empty" style={{ padding: "48px 0" }}>
+            <div style={{ fontSize: 30, marginBottom: 8 }}>🔎</div>
+            <div style={{ fontSize: 13.5, color: "var(--ink-3)" }}>{es ? "Ningún enlace coincide con «" + q + "»." : "No link matches that."}</div>
+          </div>
+        )
+      ) : (
+        <div>
+          {carpetas.map(c => <Carpeta key={c.key} c={c} />)}
+          {carpetas.length === 0 && (
+            <div className="empty" style={{ padding: "48px 0" }}>
+              <div style={{ fontSize: 30, marginBottom: 8 }}>🔗</div>
+              <div style={{ fontSize: 13.5, color: "var(--ink-3)" }}>{es ? "Todavía no hay enlaces guardados." : "No links yet."}</div>
+            </div>
+          )}
         </div>
       )}
 
-      {proyFiltrados.map(({ pr, pt, links }) => (
-        <div key={pr.id} style={{ marginBottom: 22 }}>
-          <Titulo color={pt.color} texto={(pt.emoji || "📁") + " " + pr.name}
-            extra={<GoLink route={{ name: "project", id: pr.id }} className="btn btn-sm btn-ghost" style={{ fontSize: 11.5 }}>{es ? "Abrir proyecto →" : "Open project →"}</GoLink>} />
-          <Rejilla>
-            {links.map(l => (
-              <Tarjeta key={l.id} ic={emojiDe(l.url)} tt={(l.imp ? "⭐ " : "") + l.label} ds={l.note} u={l.url} color={pt.color} />
-            ))}
-          </Rejilla>
-        </div>
-      ))}
-
-      {fijos.map(sec => (
-        <div key={sec.grupo} style={{ marginBottom: 22 }}>
-          <Titulo color={sec.color} texto={sec.grupo} />
-          <Rejilla>
-            {sec.items.map(it => <Tarjeta key={it.tt} ic={it.ic} tt={it.tt} ds={it.ds} u={it.u} color={sec.color} />)}
-          </Rejilla>
-        </div>
-      ))}
-
-      {nada && (
-        <div className="empty" style={{ padding: "48px 0" }}>
-          <div style={{ fontSize: 30, marginBottom: 8 }}>🔎</div>
-          <div style={{ fontSize: 13.5, color: "var(--ink-3)" }}>{es ? "Ningún enlace coincide con «" + q + "»." : "No link matches that."}</div>
-        </div>
-      )}
-
-      <p className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>
-        {es ? "Los enlaces de cada proyecto se agregan desde el proyecto, en la pestaña «Enlaces». Lo que marques con ⭐ sube aquí arriba."
-            : "Project links are managed inside each project, on the “Links” tab."}
+      <p className="muted" style={{ fontSize: 12.5, marginTop: 14 }}>
+        {es ? "Para agregar o quitar un enlace: entra al proyecto, pestaña «Enlaces». Lo que marques con ⭐ sale primero dentro de su carpeta."
+            : "To add or remove a link: open the project and use the “Links” tab."}
       </p>
     </div>
   );

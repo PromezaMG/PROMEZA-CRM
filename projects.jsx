@@ -222,23 +222,6 @@ const ProjectsListView = ({ lang, data, go, onAddProject }) => {
                     {pr.tags.map(tg => <span key={tg} className="tag-chip">{tg}</span>)}
                   </div>
                 )}
-                {/* Enlaces importantes del proyecto, a la mano desde la lista.
-                    Son botones, no <a>, porque la tarjeta entera ya es un enlace. */}
-                {(pr.links || []).some(l => l.imp) && (
-                  <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginTop: 10 }}>
-                    {(pr.links || []).filter(l => l.imp).slice(0, 4).map(l => (
-                      <button key={l.id} className="btn btn-sm" title={l.label + " — " + l.url}
-                        onClick={ev => { ev.preventDefault(); ev.stopPropagation(); window.open(l.url, "_blank", "noopener"); }}
-                        style={{ display: "inline-flex", alignItems: "center", gap: 5, maxWidth: "100%", fontSize: 11.5, height: 28 }}>
-                        <span style={{ fontSize: 12, lineHeight: 1 }}>{linkKind(l.url).emoji}</span>
-                        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{l.label}</span>
-                      </button>
-                    ))}
-                    {(pr.links || []).filter(l => l.imp).length > 4 && (
-                      <span style={{ fontSize: 11, color: "var(--ink-3)", alignSelf: "center" }}>+{(pr.links || []).filter(l => l.imp).length - 4}</span>
-                    )}
-                  </div>
-                )}
                 {/* Footer */}
                 <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--line)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
@@ -1118,17 +1101,6 @@ const ProjectDetailView = ({ id, lang, data, go, onUpdateProject, onDeleteProjec
         {pr.description && (
           <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid var(--line)", fontSize: 13.5, color: "var(--ink-2)", lineHeight: 1.65, whiteSpace: "pre-wrap" }}>
             {pr.description}
-          </div>
-        )}
-        {/* Enlaces importantes, fijados arriba */}
-        {(pr.links || []).some(l => l.imp) && (
-          <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
-            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase", color: "var(--ink-3)", marginBottom: 8, display: "flex", alignItems: "center", gap: 6 }}>
-              <Icon name="link" size={12} /> Enlaces importantes
-            </div>
-            <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
-              {(pr.links || []).filter(l => l.imp).map(l => <LinkChip key={l.id} lk={l} strong />)}
-            </div>
           </div>
         )}
       </div>
