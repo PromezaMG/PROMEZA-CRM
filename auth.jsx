@@ -267,6 +267,7 @@ const AuthScreen = ({ onLogin }) => {
   React.useEffect(() => {
     (async () => {
       try {
+        if (window.msalListo) await window.msalListo;
         const cfg = getMSALConfig();
         const msalInstance = buildMSALInstance(cfg);
         if (!msalInstance) return;
@@ -283,6 +284,7 @@ const AuthScreen = ({ onLogin }) => {
   const doMicrosoftLogin = async () => {
     setLoading(true);
     setError("");
+    if (window.msalListo) await window.msalListo;
     const cfg = getMSALConfig();
     const msalLib = window.msal || window.msalBrowser;
     if (!msalLib) { setError("Error: librería MSAL no cargó. Recarga la página (Ctrl+Shift+R)."); setLoading(false); return; }
@@ -375,6 +377,7 @@ const UnlockScreen = ({ email, onUnlock, onLogout }) => {
   React.useEffect(() => {
     (async () => {
       try {
+        if (window.msalListo) await window.msalListo;
         const msalInstance = buildMSALInstance(cfg);
         if (!msalInstance) return;
         const r = await msalInstance.handleRedirectPromise();
@@ -388,6 +391,7 @@ const UnlockScreen = ({ email, onUnlock, onLogout }) => {
   const doReauth = async () => {
     setLoading(true);
     setError("");
+    if (window.msalListo) await window.msalListo;
     const msalInstance = buildMSALInstance(cfg);
     if (!msalInstance) { setError("Error de configuración (clientId/tenantId inválido)."); setLoading(false); return; }
     const scopes = ["User.Read", "openid"];

@@ -1,8 +1,9 @@
-﻿const CACHE = "promeza-v264";
+﻿const CACHE = "promeza-v265";
 const ASSETS = [
   "./styles.css",
   "./i18n.js", "./airtable.js",
   "./bundle.229.js", "./msal-browser.min.js",
+  "./react.production.min.js", "./react-dom.production.min.js",
   // data_churches.js (3 MB) ya no se precarga: solo se usa en las migraciones de
   // una sola vez, y volver a bajarlo en cada version hacia lenta la app movil.
 ];
@@ -32,7 +33,8 @@ self.addEventListener("fetch", e => {
   // HTML, the code bundle, css, small logic js — is network-first so a new
   // deployment is ALWAYS picked up on the next online load. Falls back to cache
   // when offline. This is what stops users getting stuck on a stale version.
-  const isBig = p.endsWith("/data.js") || p.endsWith("/data_churches.js") || p.endsWith("/msal-browser.min.js");
+  const isBig = p.endsWith("/data.js") || p.endsWith("/data_churches.js") || p.endsWith("/msal-browser.min.js")
+    || p.endsWith("/react.production.min.js") || p.endsWith("/react-dom.production.min.js");
   if (!isBig) {
     e.respondWith(
       fetch(e.request).then(res => {

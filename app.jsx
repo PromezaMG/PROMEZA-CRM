@@ -1133,9 +1133,12 @@ const App = () => {
       // BroadcastChannel. On a real cold start (browser reopened, no sibling) there is
       // no key → require Microsoft sign-in. We deliberately do NOT derive the key from
       // the stored 30-day session, so closing the browser really does lock the app.
+      const paso = (t) => { try { if (window.splashPaso) window.splashPaso(t); } catch (e) {} };
+      paso("Comprobando la sesion…");
       const key = await window.CryptoUtils.loadSessionKey();
       if (!key) { setNeedsUnlock(true); setDataReady(true); return; }
       setCryptoKey(key);
+      paso("Abriendo tu base…");
 
       // â”€â”€ One-time CLEAN SLATE (2026-06-25 rebuild) â”€â”€
       // The database was rebuilt clean from the source spreadsheet. Load ONLY from
@@ -1160,6 +1163,7 @@ const App = () => {
       try {
         const json = await loadDecrypted(key);
         if (json) {
+          paso("Ordenando los contactos…");
           const loaded = processLoadedData(JSON.parse(json), true);
           // â”€â”€ Self-heal stale pre-rebuild data â”€â”€
           // A device that never ran the clean-slate rebuild can keep the OLD contacts
@@ -1637,14 +1641,20 @@ const App = () => {
     // merge of every record, which briefly hitches the UI) is deferred to 40s — after
     // the app has settled and the user is already working — instead of firing at 3s and
     // competing with the fresh open.
-    const first = setTimeout(runDelta, 4000);
-    const firstFull = setTimeout(runFull, 40000);
+    // En el telefono un barrido COMPLETO son ~160 peticiones seguidas a Airtable:
+    // sobre datos moviles deja la app arrastrandose. Ahi se entra solo con el delta
+    // (lo que cambio), y el completo se deja para mucho mas tarde y mucho mas
+    // espaciado. En la computadora sigue igual que antes.
+    const enTelefono = typeof esTelefonoOApp === "function" && esTelefonoOApp();
+    const first = setTimeout(runDelta, enTelefono ? 6000 : 4000);
+    const firstFull = setTimeout(runFull, enTelefono ? 600000 : 40000);
     // Every 2 min: usually a cheap DELTA pull, but every 4th tick (~8 min) a FULL pull.
     // The full pull is the SAFETY NET — it catches changes the delta missed (e.g. a bulk
     // edit that didn't bump "Ultima modificacion", or a delta baseline gap) AND runs the
     // ghost purge. This is what guarantees everything eventually shows on every device.
     let _tick = 0;
-    const interval = setInterval(() => { _tick++; if (_tick % 4 === 0) runFull(); else runDelta(); }, 120000);
+    const cadaCuantos = enTelefono ? 15 : 4;   // telefono: completo cada ~30 min, no cada 8
+    const interval = setInterval(() => { _tick++; if (_tick % cadaCuantos === 0) runFull(); else runDelta(); }, 120000);
     // Sync when the tab regains focus, throttled to once/2min. (A full pull is ~160
     // paged HTTP calls at 16k records — doing it on every focus, as an earlier 20s
     // throttle did, made the whole app crawl.) On-open + this + the 4-min timer keep

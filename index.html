@@ -7,7 +7,9 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<!-- Las fuentes ya no frenan el primer dibujado: se aplican cuando llegan. -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+<noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" /></noscript>
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
   integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
@@ -103,11 +105,20 @@ window.cargarSheetJS = function () {
 </script>
 
 <!-- MSAL.js for Microsoft Entra ID login (hosted locally) -->
-<script src="msal-browser.min.js?v=254"
-  onload="console.log('MSAL loaded OK, window.msal=', typeof window.msal)"
+<!-- MSAL ya no frena el dibujado de la pagina. Como el codigo de la app corre
+     antes que este archivo, se expone una promesa para que el login espere a que
+     este listo (con tope de 8 s para no quedarse colgado nunca). -->
+<script>
+window.msalListo = new Promise(function (ok) {
+  window.__msalOk = ok;
+  setTimeout(ok, 8000);
+});
+</script>
+<script defer src="msal-browser.min.js?v=254"
+  onload="window.__msalOk && window.__msalOk(); console.log('MSAL loaded OK, window.msal=', typeof window.msal)"
   onerror="console.error('MSAL LOCAL FILE FAILED TO LOAD')"></script>
 
-<link rel="stylesheet" href="styles.css?v=264" />
+<link rel="stylesheet" href="styles.css?v=265" />
 <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#4f46e5" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -136,9 +147,19 @@ window.cargarSheetJS = function () {
   </div>
 </div>
 
-<!-- React (production build — faster, smaller than the dev build) -->
-<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin="anonymous"></script>
-<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin="anonymous"></script>
+<script>
+// Para que la espera no parezca que se trabo: el splash va diciendo en que va.
+window.splashPaso = function (texto) {
+  try {
+    var e = document.querySelector('#promeza-splash .ps-sub');
+    if (e) e.textContent = texto;
+  } catch (e) {}
+};
+</script>
+
+<!-- React (servido desde el propio sitio: una conexion menos que abrir) -->
+<script src="react.production.min.js?v=265"></script>
+<script src="react-dom.production.min.js?v=265"></script>
 
 <!-- Data + utilities -->
 <!-- data.js y data_churches.js pesan 6 MB juntos y solo sirven para las
@@ -163,8 +184,8 @@ window.cargarSheetJS = function () {
   } catch (e) { hacenFalta = true; }
   window.PROMEZA_SIN_SEMILLA = !hacenFalta;
   if (hacenFalta) {
-    document.write('<scr' + 'ipt src="data.js?v=264"></scr' + 'ipt>');
-    document.write('<scr' + 'ipt src="data_churches.js?v=264"></scr' + 'ipt>');
+    document.write('<scr' + 'ipt src="data.js?v=265"></scr' + 'ipt>');
+    document.write('<scr' + 'ipt src="data_churches.js?v=265"></scr' + 'ipt>');
   } else {
     console.log('PROMEZA: migraciones al dia, no se bajan las semillas (6 MB menos)');
   }
@@ -175,7 +196,7 @@ window.cargarSheetJS = function () {
 
 <!-- Precompiled app: all .jsx files transpiled to plain JS at build time.
      No in-browser Babel (removed) — this is the main load-speed win. -->
-<script src="bundle.229.js?v=264"></script>
+<script src="bundle.229.js?v=265"></script>
 
 <script>
   if ('serviceWorker' in navigator) {
@@ -190,7 +211,7 @@ window.cargarSheetJS = function () {
       window.location.reload();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=254')
+      navigator.serviceWorker.register('./sw.js?v=265')
         .then(r => { console.log('SW registered'); r.update(); })
         .catch(e => console.warn('SW failed:', e));
     });
