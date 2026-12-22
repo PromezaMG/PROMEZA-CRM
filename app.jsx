@@ -1163,6 +1163,14 @@ const App = () => {
             try { delete window.PROMEZA_DATA; } catch (e) {}
             try { delete window.PROMEZA_CHURCHES; } catch (e) {}
             localStorage.setItem('promeza_cleanslate_v190', '1');
+            // Los datos vienen limpios de Airtable (ids pc####/ec####): todas las
+            // migraciones viejas, que solo arreglaban registros p####/e#### con la
+            // semilla, quedan hechas. Marcarlas evita bajar 6 MB en la proxima
+            // entrada para no hacer nada.
+            ['promeza_purgeold_v154','promeza_churches_v89','promeza_p5sync_v95',
+             'promeza_fullsync_v98','promeza_datasync_v101','promeza_roles_v117',
+             'promeza_idfix_v119','promeza_idfix_v121','promeza_contactfix_v133',
+             'promeza_entfix_v137'].forEach(k => { try { localStorage.setItem(k, '1'); } catch (e) {} });
             try { const bytes = await window.CryptoUtils.encryptBytes(JSON.stringify(fresh), key); await idbSet('promeza_data_bytes', bytes); } catch (e) {}
             setData(fresh); setDataReady(true);
             window.PROMEZA_CARGANDO = false;
