@@ -104,10 +104,36 @@ const getMSALConfig = () => {
   } catch { return { ...DEFAULT_MSAL_CONFIG }; }
 };
 
+// En el telefono (y en la app instalada en la pantalla de inicio) la ventana
+// emergente de Microsoft no funciona: Safari la bloquea y MSAL responde
+// "block_nested_popups". Ahi se entra por redireccion de toda la pagina.
+const esTelefonoOApp = () => {
+  try {
+    const ua = navigator.userAgent || "";
+    const instalada = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+    const movil = /iPhone|iPad|iPod|Android/i.test(ua) || (navigator.maxTouchPoints > 1 && /Mac/i.test(ua));
+    return !!(instalada || movil || window.innerWidth < 820);
+  } catch (e) { return false; }
+};
+
+const esSafari = () => {
+  try {
+    const ua = navigator.userAgent || "";
+    return /^((?!chrome|android|crios|fxios|edg).)*safari/i.test(ua) || /iPhone|iPad|iPod/i.test(ua);
+  } catch (e) { return false; }
+};
+
+// Si esta pestana se uso alguna vez como ventana emergente de MSAL, le queda el
+// nombre puesto y MSAL cree para siempre que sigue dentro de una emergente.
+const limpiarNombreDeVentana = () => {
+  try { if (/^msal/i.test(window.name || "")) window.name = ""; } catch (e) {}
+};
+
 const buildMSALInstance = (cfg) => {
   if (!cfg.clientId || !cfg.tenantId) return null;
   const msalLib = window.msal || window.msalBrowser;
   if (!msalLib) { console.error("MSAL library not loaded"); return null; }
+  limpiarNombreDeVentana();
   try {
     return new msalLib.PublicClientApplication({
       auth: {
@@ -115,7 +141,9 @@ const buildMSALInstance = (cfg) => {
         authority: `https://login.microsoftonline.com/${cfg.tenantId}`,
         redirectUri: window.location.origin + window.location.pathname,
       },
-      cache: { cacheLocation: "sessionStorage", storeAuthStateInCookie: false },
+      // En Safari el estado se pierde entre la ida y la vuelta si solo vive en
+      // sessionStorage, asi que ahi tambien se guarda en una cookie.
+      cache: { cacheLocation: "sessionStorage", storeAuthStateInCookie: esSafari() },
     });
   } catch (e) { console.error("MSAL init error:", e); return null; }
 };
@@ -264,6 +292,8 @@ const AuthScreen = ({ onLogin }) => {
     try {
       // Clear any pending redirect state before starting a new interaction.
       try { await msalInstance.handleRedirectPromise(); } catch {}
+      // En el telefono no se intenta la emergente: se va directo a Microsoft.
+      if (esTelefonoOApp()) { await msalInstance.loginRedirect({ scopes, prompt: "select_account" }); return; }
       let response;
       try {
         response = await msalInstance.loginPopup({ scopes, prompt: "select_account" });
@@ -273,12 +303,11 @@ const AuthScreen = ({ onLogin }) => {
         if (cancelled) { setLoading(false); return; }
         // Popups fail in installed PWAs / when blocked (window.open returns null).
         // Fall back to a full-page REDIRECT, which never uses window.open.
-        const popupBlocked = code.includes("popup") || code.includes("empty_window") || /popup|window\.open/i.test(popupErr.message || "");
-        if (popupBlocked) {
-          await msalInstance.loginRedirect({ scopes, prompt: "select_account" });
-          return; // page navigates away; completed on return by the useEffect above
-        }
-        throw popupErr;
+        // Cualquier fallo de la emergente (bloqueada, vacia, anidada) se resuelve
+        // yendo a Microsoft con la pagina entera.
+        limpiarNombreDeVentana();
+        await msalInstance.loginRedirect({ scopes, prompt: "select_account" });
+        return; // page navigates away; completed on return by the useEffect above
       }
       await completeLogin(response, cfg);
     } catch (err) {
@@ -364,6 +393,7 @@ const UnlockScreen = ({ email, onUnlock, onLogout }) => {
     const scopes = ["User.Read", "openid"];
     try {
       try { await msalInstance.handleRedirectPromise(); } catch {}
+      if (esTelefonoOApp()) { await msalInstance.loginRedirect({ scopes, prompt: "select_account" }); return; }
       let r;
       try {
         r = await msalInstance.loginPopup({ scopes, prompt: "select_account" });
@@ -371,9 +401,9 @@ const UnlockScreen = ({ email, onUnlock, onLogout }) => {
         const code = popupErr.errorCode || "";
         const cancelled = code.includes("cancelled") || code.includes("user_cancelled") || (popupErr.message || "").includes("cancelled");
         if (cancelled) { setLoading(false); return; }
-        const popupBlocked = code.includes("popup") || code.includes("empty_window") || /popup|window\.open/i.test(popupErr.message || "");
-        if (popupBlocked) { await msalInstance.loginRedirect({ scopes, prompt: "select_account" }); return; }
-        throw popupErr;
+        limpiarNombreDeVentana();
+        await msalInstance.loginRedirect({ scopes, prompt: "select_account" });
+        return;
       }
       await completeReauth(r);
     } catch (err) {

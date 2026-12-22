@@ -191,9 +191,10 @@ const AccesosView = ({ lang, data, go, onUpdateProject }) => {
 
   // ─── Pantalla 2: dentro de una carpeta ───
   if (actual) {
+    const dentroFiltrados = actual.links.filter(l => hit(l.label, l.note, l.url));
     return (
-      <div style={{ maxWidth: 760, margin: "0 auto" }}>
-        <button className="btn btn-sm btn-ghost" onClick={() => { setDentro(null); limpiar(); }} style={{ marginBottom: 12, fontSize: 13 }}>
+      <div style={{ maxWidth: 1100, margin: "0 auto" }}>
+        <button className="btn btn-sm btn-ghost" onClick={() => { setDentro(null); limpiar(); setQ(""); }} style={{ marginBottom: 12, fontSize: 13 }}>
           ← {es ? "Todas las carpetas" : "All folders"}
         </button>
         <div style={{ display: "flex", alignItems: "center", gap: 13, marginBottom: 16 }}>
@@ -206,16 +207,31 @@ const AccesosView = ({ lang, data, go, onUpdateProject }) => {
           </div>
         </div>
 
-        {actual.editable && editando !== "nuevo" && !editando && (
-          <button className="btn btn-sm" onClick={() => { setEditando("nuevo"); setBor({ label: "", url: "", note: "", imp: false }); }} style={{ marginBottom: 12 }}>
-            <Icon name="plus" /> {es ? "Agregar un enlace" : "Add a link"}
-          </button>
-        )}
+        <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 14, flexWrap: "wrap" }}>
+          <div style={{ position: "relative", flex: "1 1 240px", minWidth: 0 }}>
+            <input value={q} onChange={e => setQ(e.target.value)}
+              placeholder={es ? "Buscar en esta carpeta…" : "Search this folder…"}
+              style={{ width: "100%", height: 44, fontSize: 14.5, padding: "0 14px 0 36px", borderRadius: 11, border: "1px solid var(--line)", background: "var(--bg)", fontFamily: "inherit" }} />
+            <span style={{ position: "absolute", left: 12, top: 13, color: "var(--ink-3)" }}><Icon name="search" size={16} /></span>
+            {q && <button className="btn btn-sm btn-ghost" onClick={() => setQ("")} style={{ position: "absolute", right: 5, top: 6 }}><Icon name="x" /></button>}
+          </div>
+          {actual.editable && !editando && (
+            <button className="btn btn-sm" onClick={() => { setEditando("nuevo"); setBor({ label: "", url: "", note: "", imp: false }); }} style={{ flex: "none", height: 44 }}>
+              <Icon name="plus" /> {es ? "Agregar un enlace" : "Add a link"}
+            </button>
+          )}
+        </div>
         {editando && <Formulario carpeta={actual} />}
 
-        <div style={{ display: "grid", gap: 11 }}>
-          {actual.links.map(l => <Enlace key={l.id} l={l} carpeta={actual} />)}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: 12, alignItems: "start" }}>
+          {dentroFiltrados.map(l => <Enlace key={l.id} l={l} carpeta={actual} />)}
         </div>
+        {dentroFiltrados.length === 0 && actual.links.length > 0 && (
+          <div className="empty" style={{ padding: "40px 0" }}>
+            <div style={{ fontSize: 28, marginBottom: 8 }}>🔎</div>
+            <div style={{ fontSize: 13.5, color: "var(--ink-3)" }}>{es ? "Nada en esta carpeta coincide con «" + q + "»." : "No match in this folder."}</div>
+          </div>
+        )}
         {actual.links.length === 0 && (
           <div className="empty" style={{ padding: "40px 0" }}>
             <div style={{ fontSize: 28, marginBottom: 8 }}>📭</div>
@@ -264,7 +280,7 @@ const AccesosView = ({ lang, data, go, onUpdateProject }) => {
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))", gap: 12 }}>
           {carpetas.map(c => (
-            <button key={c.key} onClick={() => setDentro(c.key)}
+            <button key={c.key} onClick={() => { setDentro(c.key); setQ(""); }}
               style={{ display: "flex", alignItems: "center", gap: 13, padding: "16px 15px", borderRadius: 16, border: "1px solid var(--line)",
                        background: "var(--bg)", cursor: "pointer", textAlign: "left", font: "inherit", color: "var(--ink)",
                        boxShadow: "0 1px 2px rgba(0,0,0,.04)", minHeight: 78 }}>

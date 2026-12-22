@@ -790,6 +790,36 @@ const getMSALConfig = () => {
     };
   }
 };
+
+// En el telefono (y en la app instalada en la pantalla de inicio) la ventana
+// emergente de Microsoft no funciona: Safari la bloquea y MSAL responde
+// "block_nested_popups". Ahi se entra por redireccion de toda la pagina.
+const esTelefonoOApp = () => {
+  try {
+    const ua = navigator.userAgent || "";
+    const instalada = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    const movil = /iPhone|iPad|iPod|Android/i.test(ua) || navigator.maxTouchPoints > 1 && /Mac/i.test(ua);
+    return !!(instalada || movil || window.innerWidth < 820);
+  } catch (e) {
+    return false;
+  }
+};
+const esSafari = () => {
+  try {
+    const ua = navigator.userAgent || "";
+    return /^((?!chrome|android|crios|fxios|edg).)*safari/i.test(ua) || /iPhone|iPad|iPod/i.test(ua);
+  } catch (e) {
+    return false;
+  }
+};
+
+// Si esta pestana se uso alguna vez como ventana emergente de MSAL, le queda el
+// nombre puesto y MSAL cree para siempre que sigue dentro de una emergente.
+const limpiarNombreDeVentana = () => {
+  try {
+    if (/^msal/i.test(window.name || "")) window.name = "";
+  } catch (e) {}
+};
 const buildMSALInstance = cfg => {
   if (!cfg.clientId || !cfg.tenantId) return null;
   const msalLib = window.msal || window.msalBrowser;
@@ -797,6 +827,7 @@ const buildMSALInstance = cfg => {
     console.error("MSAL library not loaded");
     return null;
   }
+  limpiarNombreDeVentana();
   try {
     return new msalLib.PublicClientApplication({
       auth: {
@@ -804,9 +835,11 @@ const buildMSALInstance = cfg => {
         authority: `https://login.microsoftonline.com/${cfg.tenantId}`,
         redirectUri: window.location.origin + window.location.pathname
       },
+      // En Safari el estado se pierde entre la ida y la vuelta si solo vive en
+      // sessionStorage, asi que ahi tambien se guarda en una cookie.
       cache: {
         cacheLocation: "sessionStorage",
-        storeAuthStateInCookie: false
+        storeAuthStateInCookie: esSafari()
       }
     });
   } catch (e) {
@@ -1070,6 +1103,14 @@ const AuthScreen = ({
       try {
         await msalInstance.handleRedirectPromise();
       } catch {}
+      // En el telefono no se intenta la emergente: se va directo a Microsoft.
+      if (esTelefonoOApp()) {
+        await msalInstance.loginRedirect({
+          scopes,
+          prompt: "select_account"
+        });
+        return;
+      }
       let response;
       try {
         response = await msalInstance.loginPopup({
@@ -1085,15 +1126,14 @@ const AuthScreen = ({
         }
         // Popups fail in installed PWAs / when blocked (window.open returns null).
         // Fall back to a full-page REDIRECT, which never uses window.open.
-        const popupBlocked = code.includes("popup") || code.includes("empty_window") || /popup|window\.open/i.test(popupErr.message || "");
-        if (popupBlocked) {
-          await msalInstance.loginRedirect({
-            scopes,
-            prompt: "select_account"
-          });
-          return; // page navigates away; completed on return by the useEffect above
-        }
-        throw popupErr;
+        // Cualquier fallo de la emergente (bloqueada, vacia, anidada) se resuelve
+        // yendo a Microsoft con la pagina entera.
+        limpiarNombreDeVentana();
+        await msalInstance.loginRedirect({
+          scopes,
+          prompt: "select_account"
+        });
+        return; // page navigates away; completed on return by the useEffect above
       }
       await completeLogin(response, cfg);
     } catch (err) {
@@ -1203,6 +1243,13 @@ const UnlockScreen = ({
       try {
         await msalInstance.handleRedirectPromise();
       } catch {}
+      if (esTelefonoOApp()) {
+        await msalInstance.loginRedirect({
+          scopes,
+          prompt: "select_account"
+        });
+        return;
+      }
       let r;
       try {
         r = await msalInstance.loginPopup({
@@ -1216,15 +1263,12 @@ const UnlockScreen = ({
           setLoading(false);
           return;
         }
-        const popupBlocked = code.includes("popup") || code.includes("empty_window") || /popup|window\.open/i.test(popupErr.message || "");
-        if (popupBlocked) {
-          await msalInstance.loginRedirect({
-            scopes,
-            prompt: "select_account"
-          });
-          return;
-        }
-        throw popupErr;
+        limpiarNombreDeVentana();
+        await msalInstance.loginRedirect({
+          scopes,
+          prompt: "select_account"
+        });
+        return;
       }
       await completeReauth(r);
     } catch (err) {
@@ -3982,9 +4026,10 @@ const AccesosView = ({
 
   // ─── Pantalla 2: dentro de una carpeta ───
   if (actual) {
+    const dentroFiltrados = actual.links.filter(l => hit(l.label, l.note, l.url));
     return /*#__PURE__*/React.createElement("div", {
       style: {
-        maxWidth: 760,
+        maxWidth: 1100,
         margin: "0 auto"
       }
     }, /*#__PURE__*/React.createElement("button", {
@@ -3992,6 +4037,7 @@ const AccesosView = ({
       onClick: () => {
         setDentro(null);
         limpiar();
+        setQ("");
       },
       style: {
         marginBottom: 12,
@@ -4030,7 +4076,55 @@ const AccesosView = ({
       style: {
         margin: "2px 0 0"
       }
-    }, actual.links.length, " ", es ? actual.links.length === 1 ? "enlace" : "enlaces" : "links"))), actual.editable && editando !== "nuevo" && !editando && /*#__PURE__*/React.createElement("button", {
+    }, actual.links.length, " ", es ? actual.links.length === 1 ? "enlace" : "enlaces" : "links"))), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        gap: 10,
+        alignItems: "center",
+        marginBottom: 14,
+        flexWrap: "wrap"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        position: "relative",
+        flex: "1 1 240px",
+        minWidth: 0
+      }
+    }, /*#__PURE__*/React.createElement("input", {
+      value: q,
+      onChange: e => setQ(e.target.value),
+      placeholder: es ? "Buscar en esta carpeta…" : "Search this folder…",
+      style: {
+        width: "100%",
+        height: 44,
+        fontSize: 14.5,
+        padding: "0 14px 0 36px",
+        borderRadius: 11,
+        border: "1px solid var(--line)",
+        background: "var(--bg)",
+        fontFamily: "inherit"
+      }
+    }), /*#__PURE__*/React.createElement("span", {
+      style: {
+        position: "absolute",
+        left: 12,
+        top: 13,
+        color: "var(--ink-3)"
+      }
+    }, /*#__PURE__*/React.createElement(Icon, {
+      name: "search",
+      size: 16
+    })), q && /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-sm btn-ghost",
+      onClick: () => setQ(""),
+      style: {
+        position: "absolute",
+        right: 5,
+        top: 6
+      }
+    }, /*#__PURE__*/React.createElement(Icon, {
+      name: "x"
+    }))), actual.editable && !editando && /*#__PURE__*/React.createElement("button", {
       className: "btn btn-sm",
       onClick: () => {
         setEditando("nuevo");
@@ -4042,22 +4136,40 @@ const AccesosView = ({
         });
       },
       style: {
-        marginBottom: 12
+        flex: "none",
+        height: 44
       }
     }, /*#__PURE__*/React.createElement(Icon, {
       name: "plus"
-    }), " ", es ? "Agregar un enlace" : "Add a link"), editando && /*#__PURE__*/React.createElement(Formulario, {
+    }), " ", es ? "Agregar un enlace" : "Add a link")), editando && /*#__PURE__*/React.createElement(Formulario, {
       carpeta: actual
     }), /*#__PURE__*/React.createElement("div", {
       style: {
         display: "grid",
-        gap: 11
+        gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))",
+        gap: 12,
+        alignItems: "start"
       }
-    }, actual.links.map(l => /*#__PURE__*/React.createElement(Enlace, {
+    }, dentroFiltrados.map(l => /*#__PURE__*/React.createElement(Enlace, {
       key: l.id,
       l: l,
       carpeta: actual
-    }))), actual.links.length === 0 && /*#__PURE__*/React.createElement("div", {
+    }))), dentroFiltrados.length === 0 && actual.links.length > 0 && /*#__PURE__*/React.createElement("div", {
+      className: "empty",
+      style: {
+        padding: "40px 0"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 28,
+        marginBottom: 8
+      }
+    }, "\uD83D\uDD0E"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 13.5,
+        color: "var(--ink-3)"
+      }
+    }, es ? "Nada en esta carpeta coincide con «" + q + "»." : "No match in this folder.")), actual.links.length === 0 && /*#__PURE__*/React.createElement("div", {
       className: "empty",
       style: {
         padding: "40px 0"
@@ -4174,7 +4286,10 @@ const AccesosView = ({
     }
   }, carpetas.map(c => /*#__PURE__*/React.createElement("button", {
     key: c.key,
-    onClick: () => setDentro(c.key),
+    onClick: () => {
+      setDentro(c.key);
+      setQ("");
+    },
     style: {
       display: "flex",
       alignItems: "center",
