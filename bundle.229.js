@@ -1452,31 +1452,8 @@ const Sidebar = ({
   }, /*#__PURE__*/React.createElement("div", {
     className: "brand"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "brand-mark" + (esNavidad() ? " navidad" : "")
-  }, "P", esNavidad() && /*#__PURE__*/React.createElement("svg", {
-    className: "gorro",
-    viewBox: "0 0 30 24",
-    fill: "none",
-    "aria-hidden": "true"
-  }, /*#__PURE__*/React.createElement("path", {
-    d: "M5 17C5 9 9 3 16 3c4 0 7 3 7 6 0 2-.6 4-1.4 5.6L21 17H5z",
-    fill: "#dc2626"
-  }), /*#__PURE__*/React.createElement("path", {
-    d: "M5 17C5 9 9 3 16 3c1.3 0 2.5.3 3.4.9C14 5 10 10 9.6 17H5z",
-    fill: "#ef4444"
-  }), /*#__PURE__*/React.createElement("rect", {
-    x: "2.5",
-    y: "15.5",
-    width: "21",
-    height: "6.2",
-    rx: "3.1",
-    fill: "#fff"
-  }), /*#__PURE__*/React.createElement("circle", {
-    cx: "23.5",
-    cy: "6.5",
-    r: "3.6",
-    fill: "#fff"
-  }))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "brand-mark"
+  }, "P"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "brand-name"
   }, t.appName), /*#__PURE__*/React.createElement("div", {
     className: "brand-tag"

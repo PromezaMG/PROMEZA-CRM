@@ -122,7 +122,7 @@ window.msalListo = new Promise(function (ok) {
   onload="window.__msalOk && window.__msalOk(); console.log('MSAL loaded OK, window.msal=', typeof window.msal)"
   onerror="console.error('MSAL LOCAL FILE FAILED TO LOAD')"></script>
 
-<link rel="stylesheet" href="styles.css?v=269" />
+<link rel="stylesheet" href="styles.css?v=270" />
 
 <!-- Claro / oscuro. Se aplica ANTES de dibujar para que no pegue un fogonazo
      blanco al abrir; "auto" sigue lo que tenga puesto el aparato. -->
@@ -193,8 +193,8 @@ window.splashPaso = function (texto) {
 </script>
 
 <!-- React (servido desde el propio sitio: una conexion menos que abrir) -->
-<script src="react.production.min.js?v=269"></script>
-<script src="react-dom.production.min.js?v=269"></script>
+<script src="react.production.min.js?v=270"></script>
+<script src="react-dom.production.min.js?v=270"></script>
 
 <!-- Data + utilities -->
 <!-- data.js y data_churches.js pesan 6 MB juntos y solo sirven para las
@@ -226,8 +226,8 @@ window.splashPaso = function (texto) {
   } catch (e) { hacenFalta = true; }
   window.PROMEZA_SIN_SEMILLA = !hacenFalta;
   if (hacenFalta) {
-    document.write('<scr' + 'ipt src="data.js?v=269"></scr' + 'ipt>');
-    document.write('<scr' + 'ipt src="data_churches.js?v=269"></scr' + 'ipt>');
+    document.write('<scr' + 'ipt src="data.js?v=270"></scr' + 'ipt>');
+    document.write('<scr' + 'ipt src="data_churches.js?v=270"></scr' + 'ipt>');
   } else {
     console.log('PROMEZA: migraciones al dia, no se bajan las semillas (6 MB menos)');
   }
@@ -238,7 +238,7 @@ window.splashPaso = function (texto) {
 
 <!-- Precompiled app: all .jsx files transpiled to plain JS at build time.
      No in-browser Babel (removed) — this is the main load-speed win. -->
-<script src="bundle.229.js?v=269"></script>
+<script src="bundle.229.js?v=270"></script>
 
 <script>
   if ('serviceWorker' in navigator) {
@@ -253,7 +253,7 @@ window.splashPaso = function (texto) {
       window.location.reload();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=269')
+      navigator.serviceWorker.register('./sw.js?v=270')
         .then(r => { console.log('SW registered'); r.update(); })
         .catch(e => console.warn('SW failed:', e));
     });

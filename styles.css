@@ -1550,16 +1550,7 @@ html[data-tema="oscuro"] .leaflet-container { background: var(--bg-soft); }
 /* Las lucecitas se ven aun mejor sobre oscuro: no se tocan. */
 
 /* ── Navidad en la barra lateral ────────────────────────────────────────────
-   Una tira de luces colgando del borde de abajo del bloque de marca, y un
-   gorrito de Papá Noel sobre la P. Todo CSS, sin imágenes. */
+   Una tira de luces colgando del borde de abajo del bloque de marca. */
 .brand { position: relative; }
 .brand .luces { bottom: -8px; left: 12px; right: 12px; }
 
-.brand-mark.navidad { position: relative; overflow: visible; }
-.gorro {
-  position: absolute;
-  left: -9px; top: -14px;
-  width: 30px; height: 24px;
-  pointer-events: none;
-  filter: drop-shadow(0 1px 2px rgba(0,0,0,.5));
-}
