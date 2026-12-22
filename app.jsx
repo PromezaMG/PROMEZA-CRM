@@ -713,6 +713,7 @@ const App = () => {
 
   const [cryptoKey, setCryptoKey] = useState(null);
   const [dataReady, setDataReady] = useState(false);
+  const [cargaMsg, setCargaMsg] = useState("");   // en que va la carga, para no ver un giro mudo
   const [data, setData] = useState(null);
   const [needsUnlock, setNeedsUnlock] = useState(false);
 
@@ -1133,7 +1134,9 @@ const App = () => {
       // BroadcastChannel. On a real cold start (browser reopened, no sibling) there is
       // no key → require Microsoft sign-in. We deliberately do NOT derive the key from
       // the stored 30-day session, so closing the browser really does lock the app.
-      const paso = (t) => { try { if (window.splashPaso) window.splashPaso(t); } catch (e) {} };
+      // React ya pinto su propio "cargando" encima del splash de index.html, asi
+      // que el aviso va por los dos lados.
+      const paso = (t) => { setCargaMsg(t); try { if (window.splashPaso) window.splashPaso(t); } catch (e) {} };
       paso("Comprobando la sesion…");
       const key = await window.CryptoUtils.loadSessionKey();
       if (!key) { setNeedsUnlock(true); setDataReady(true); return; }
@@ -1146,7 +1149,15 @@ const App = () => {
       // device shows the clean base. Runs once per browser.
       if (!localStorage.getItem('promeza_cleanslate_v190')) {
         try {
+          // Primera vez en este aparato: no hay nada guardado, hay que traer todo
+          // de Airtable y Airtable solo entrega 100 registros por vuelta. En el
+          // telefono eso pasa del minuto. Se marca que estamos cargando (para que
+          // el vigilante no recargue a media carga) y se va contando en pantalla.
+          window.PROMEZA_CARGANDO = true;
+          paso("Trayendo tus contactos… (la primera vez tarda)");
+          window.PROMEZA_PROGRESO = (n) => paso("Trayendo tus contactos… " + n.toLocaleString("es") + " listos");
           const at = await window.AIRTABLE.loadData();
+          window.PROMEZA_PROGRESO = null;
           if (at && ((at.personas || []).length > 200)) {
             const fresh = processLoadedData({ personas: at.personas, entities: at.entities, tasks: {}, interactions: {}, projects: [], campaigns: [], calendarEvents: [], comments: {}, attachments: {}, changelog: {}, goals: [], segments: [] });
             try { delete window.PROMEZA_DATA; } catch (e) {}
@@ -1154,10 +1165,12 @@ const App = () => {
             localStorage.setItem('promeza_cleanslate_v190', '1');
             try { const bytes = await window.CryptoUtils.encryptBytes(JSON.stringify(fresh), key); await idbSet('promeza_data_bytes', bytes); } catch (e) {}
             setData(fresh); setDataReady(true);
+            window.PROMEZA_CARGANDO = false;
             console.log('PROMEZA: clean-slate loaded ' + fresh.personas.length + ' contacts from Airtable');
             return;
           }
         } catch (e) { console.warn('clean-slate load failed, using normal flow', e); }
+        finally { window.PROMEZA_PROGRESO = null; window.PROMEZA_CARGANDO = false; }
       }
 
       try {
@@ -2591,7 +2604,7 @@ const App = () => {
     return (
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100vh", flexDirection: "column", gap: 12, color: "var(--ink-3)", fontSize: 13 }}>
         <div style={{ width: 32, height: 32, border: "3px solid var(--accent)", borderTopColor: "transparent", borderRadius: "50%", animation: "spin .7s linear infinite" }} />
-        Cargando datos segurosâ€¦
+        <div style={{ textAlign: "center", padding: "0 24px", lineHeight: 1.5 }}>{cargaMsg || "Cargando datos segurosâ€¦"}</div>
       </div>
     );
   }

@@ -25420,6 +25420,7 @@ const App = () => {
   });
   const [cryptoKey, setCryptoKey] = useState(null);
   const [dataReady, setDataReady] = useState(false);
+  const [cargaMsg, setCargaMsg] = useState(""); // en que va la carga, para no ver un giro mudo
   const [data, setData] = useState(null);
   const [needsUnlock, setNeedsUnlock] = useState(false);
   const freshData = () => {
@@ -25946,7 +25947,10 @@ const App = () => {
       // BroadcastChannel. On a real cold start (browser reopened, no sibling) there is
       // no key → require Microsoft sign-in. We deliberately do NOT derive the key from
       // the stored 30-day session, so closing the browser really does lock the app.
+      // React ya pinto su propio "cargando" encima del splash de index.html, asi
+      // que el aviso va por los dos lados.
       const paso = t => {
+        setCargaMsg(t);
         try {
           if (window.splashPaso) window.splashPaso(t);
         } catch (e) {}
@@ -25967,7 +25971,15 @@ const App = () => {
       // device shows the clean base. Runs once per browser.
       if (!localStorage.getItem('promeza_cleanslate_v190')) {
         try {
+          // Primera vez en este aparato: no hay nada guardado, hay que traer todo
+          // de Airtable y Airtable solo entrega 100 registros por vuelta. En el
+          // telefono eso pasa del minuto. Se marca que estamos cargando (para que
+          // el vigilante no recargue a media carga) y se va contando en pantalla.
+          window.PROMEZA_CARGANDO = true;
+          paso("Trayendo tus contactos… (la primera vez tarda)");
+          window.PROMEZA_PROGRESO = n => paso("Trayendo tus contactos… " + n.toLocaleString("es") + " listos");
           const at = await window.AIRTABLE.loadData();
+          window.PROMEZA_PROGRESO = null;
           if (at && (at.personas || []).length > 200) {
             const fresh = processLoadedData({
               personas: at.personas,
@@ -25996,11 +26008,15 @@ const App = () => {
             } catch (e) {}
             setData(fresh);
             setDataReady(true);
+            window.PROMEZA_CARGANDO = false;
             console.log('PROMEZA: clean-slate loaded ' + fresh.personas.length + ' contacts from Airtable');
             return;
           }
         } catch (e) {
           console.warn('clean-slate load failed, using normal flow', e);
+        } finally {
+          window.PROMEZA_PROGRESO = null;
+          window.PROMEZA_CARGANDO = false;
         }
       }
       try {
@@ -28111,7 +28127,13 @@ const App = () => {
         borderRadius: "50%",
         animation: "spin .7s linear infinite"
       }
-    }), "Cargando datos seguros\xE2\u20AC\xA6");
+    }), /*#__PURE__*/React.createElement("div", {
+      style: {
+        textAlign: "center",
+        padding: "0 24px",
+        lineHeight: 1.5
+      }
+    }, cargaMsg || "Cargando datos segurosâ€¦"));
   }
   let view;
   switch (route.name) {

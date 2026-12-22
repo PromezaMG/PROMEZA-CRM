@@ -54,6 +54,10 @@ window.AIRTABLE = (function () {
       const data = await req("GET", url, null, pat);
       records.push(...(data.records || []));
       offset = data.offset || "";
+      // Airtable solo entrega 100 por pagina: en un telefono nuevo esto son
+      // decenas de vueltas. Se avisa para que la pantalla de carga no parezca
+      // colgada mientras avanza.
+      try { if (window.PROMEZA_PROGRESO) window.PROMEZA_PROGRESO(records.length, table); } catch (e) {}
     } while (offset);
     return records;
   };
