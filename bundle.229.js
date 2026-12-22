@@ -19112,6 +19112,446 @@ const CallListView = ({
 window.CallListView = CallListView;
 
 // ─── Project Detail ───
+// ─── Enlaces del proyecto ───────────────────────────────────────────────
+// Cada proyecto guarda `links: [{id, label, url, imp, note}]`. Los marcados
+// como importantes (imp) se fijan arriba, en la cabecera del proyecto.
+const LINK_KINDS = [{
+  id: "sheet",
+  label: "Hoja de cálculo",
+  emoji: "📊",
+  match: /docs\.google\.com\/spreadsheets/i
+}, {
+  id: "doc",
+  label: "Documento",
+  emoji: "📄",
+  match: /docs\.google\.com\/document/i
+}, {
+  id: "slides",
+  label: "Presentación",
+  emoji: "🖼️",
+  match: /docs\.google\.com\/presentation/i
+}, {
+  id: "form",
+  label: "Formulario",
+  emoji: "📝",
+  match: /aidaform|forms\.gle|docs\.google\.com\/forms/i
+}, {
+  id: "drive",
+  label: "Drive",
+  emoji: "📁",
+  match: /drive\.google\.com/i
+}, {
+  id: "rsvp",
+  label: "RSVP",
+  emoji: "🎟️",
+  match: /themoviescreener|leapevents|toneden|fanlink/i
+}, {
+  id: "video",
+  label: "Video",
+  emoji: "▶️",
+  match: /youtu\.be|youtube\.com|vimeo\.com/i
+}, {
+  id: "guide",
+  label: "Guía",
+  emoji: "📘",
+  match: /notion\.(site|so)/i
+}, {
+  id: "mail",
+  label: "Correo",
+  emoji: "✉️",
+  match: /outlook\.|mail\.google\.com|superhuman/i
+}];
+const linkKind = url => LINK_KINDS.find(k => k.match.test(url || "")) || {
+  id: "web",
+  label: "Enlace",
+  emoji: "🔗"
+};
+const linkHost = url => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url || "";
+  }
+};
+const normalizeUrl = u => {
+  const s = (u || "").trim();
+  if (!s) return "";
+  return /^https?:\/\//i.test(s) ? s : "https://" + s.replace(/^\/+/, "");
+};
+
+// Chip de enlace: toca y abre. Alto de 36px para que se pueda tocar en el teléfono.
+const LinkChip = ({
+  lk,
+  strong
+}) => {
+  const k = linkKind(lk.url);
+  return /*#__PURE__*/React.createElement("a", {
+    href: lk.url,
+    target: "_blank",
+    rel: "noopener noreferrer",
+    className: "btn btn-sm" + (strong ? " btn-primary" : ""),
+    title: (lk.note ? lk.note + " · " : "") + lk.url,
+    style: {
+      textDecoration: "none",
+      display: "inline-flex",
+      alignItems: "center",
+      gap: 6,
+      minHeight: 34,
+      maxWidth: "100%"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 13,
+      lineHeight: 1
+    }
+  }, k.emoji), /*#__PURE__*/React.createElement("span", {
+    style: {
+      overflow: "hidden",
+      textOverflow: "ellipsis",
+      whiteSpace: "nowrap"
+    }
+  }, lk.label || linkHost(lk.url)));
+};
+const LinksTab = ({
+  pr,
+  lang,
+  onUpdateProject
+}) => {
+  const links = pr.links || [];
+  const [adding, setAdding] = React.useState(false);
+  const [editId, setEditId] = React.useState(null);
+  const [f, setF] = React.useState({
+    label: "",
+    url: "",
+    imp: false,
+    note: ""
+  });
+  const reset = () => {
+    setF({
+      label: "",
+      url: "",
+      imp: false,
+      note: ""
+    });
+    setAdding(false);
+    setEditId(null);
+  };
+  const save = () => {
+    const url = normalizeUrl(f.url);
+    if (!url) return;
+    const label = f.label.trim() || linkHost(url);
+    let next;
+    if (editId) next = links.map(l => l.id === editId ? {
+      ...l,
+      label,
+      url,
+      imp: !!f.imp,
+      note: f.note.trim()
+    } : l);else next = [...links, {
+      id: "lk" + Date.now().toString(36),
+      label,
+      url,
+      imp: !!f.imp,
+      note: f.note.trim()
+    }];
+    onUpdateProject(pr.id, {
+      links: next
+    });
+    reset();
+  };
+  const del = id => {
+    if (confirm("¿Quitar este enlace?")) onUpdateProject(pr.id, {
+      links: links.filter(l => l.id !== id)
+    });
+  };
+  const toggleImp = id => onUpdateProject(pr.id, {
+    links: links.map(l => l.id === id ? {
+      ...l,
+      imp: !l.imp
+    } : l)
+  });
+  const startEdit = l => {
+    setF({
+      label: l.label || "",
+      url: l.url || "",
+      imp: !!l.imp,
+      note: l.note || ""
+    });
+    setEditId(l.id);
+    setAdding(true);
+  };
+
+  // Enlaces que ya viven en las funciones del proyecto: se muestran solos, no hay que copiarlos.
+  const fromScreenings = [];
+  (pr.screenings || []).forEach(s => {
+    const donde = s.city || s.venue || "";
+    if (s.rsvpUrl) fromScreenings.push({
+      id: s.id + "-rsvp",
+      label: "RSVP · " + donde,
+      url: s.rsvpUrl,
+      note: s.venue || ""
+    });
+    // El panel de asientos de AFFIRM sale del mismo id que el RSVP.
+    const aff = (s.rsvpUrl || "").match(/themoviescreener\.com\/livelikethat\/rsvp\/(\d+)-/i);
+    if (aff) fromScreenings.push({
+      id: s.id + "-panel",
+      label: "Panel AFFIRM · " + donde,
+      url: "https://themoviescreener.com/livelikethat/_admin/team-rsvps?id=" + aff[1],
+      note: "Lista oficial de asientos"
+    });
+    if (s.sheetUrl) fromScreenings.push({
+      id: s.id + "-sheet",
+      label: "Registros · " + donde,
+      url: s.sheetUrl,
+      note: "Pestaña del sheet unificado"
+    });
+  });
+  const ordered = [...links].sort((a, b) => (b.imp ? 1 : 0) - (a.imp ? 1 : 0));
+  return /*#__PURE__*/React.createElement("div", {
+    className: "section"
+  }, /*#__PURE__*/React.createElement("h3", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+      flexWrap: "wrap"
+    }
+  }, /*#__PURE__*/React.createElement("span", null, "Enlaces"), !adding && /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-sm",
+    onClick: () => setAdding(true)
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "plus"
+  }), " Agregar enlace")), adding && /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: "14px 16px",
+      background: "var(--bg-soft)",
+      borderBottom: "1px solid var(--line)",
+      display: "flex",
+      gap: 8,
+      flexWrap: "wrap",
+      alignItems: "flex-end"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "field",
+    style: {
+      margin: 0,
+      flex: "1 1 180px"
+    }
+  }, /*#__PURE__*/React.createElement("label", {
+    style: {
+      fontSize: 11
+    }
+  }, "Nombre"), /*#__PURE__*/React.createElement("input", {
+    value: f.label,
+    onChange: e => setF({
+      ...f,
+      label: e.target.value
+    }),
+    placeholder: "Ej. Gu\xEDa de campa\xF1a",
+    style: {
+      width: "100%"
+    }
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "field",
+    style: {
+      margin: 0,
+      flex: "2 1 260px"
+    }
+  }, /*#__PURE__*/React.createElement("label", {
+    style: {
+      fontSize: 11
+    }
+  }, "Enlace"), /*#__PURE__*/React.createElement("input", {
+    value: f.url,
+    onChange: e => setF({
+      ...f,
+      url: e.target.value
+    }),
+    placeholder: "https://\u2026",
+    style: {
+      width: "100%"
+    }
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "field",
+    style: {
+      margin: 0,
+      flex: "1 1 180px"
+    }
+  }, /*#__PURE__*/React.createElement("label", {
+    style: {
+      fontSize: 11
+    }
+  }, "Nota (opcional)"), /*#__PURE__*/React.createElement("input", {
+    value: f.note,
+    onChange: e => setF({
+      ...f,
+      note: e.target.value
+    }),
+    placeholder: "Para qu\xE9 sirve",
+    style: {
+      width: "100%"
+    }
+  })), /*#__PURE__*/React.createElement("label", {
+    style: {
+      display: "inline-flex",
+      alignItems: "center",
+      gap: 6,
+      fontSize: 12.5,
+      paddingBottom: 8,
+      cursor: "pointer",
+      whiteSpace: "nowrap"
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "checkbox",
+    checked: f.imp,
+    onChange: e => setF({
+      ...f,
+      imp: e.target.checked
+    })
+  }), "\u2B50 Importante (fijar arriba)"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 6,
+      paddingBottom: 1
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-sm btn-primary",
+    disabled: !f.url.trim(),
+    onClick: save
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "check"
+  }), " ", editId ? "Guardar" : "Agregar"), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-sm",
+    onClick: reset
+  }, "Cancelar"))), /*#__PURE__*/React.createElement("div", {
+    className: "section-body"
+  }, ordered.length === 0 && !adding ? /*#__PURE__*/React.createElement("div", {
+    className: "empty",
+    style: {
+      padding: "30px 0"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 28,
+      marginBottom: 8
+    }
+  }, "\uD83D\uDD17"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 13,
+      color: "var(--ink-3)"
+    }
+  }, "Todav\xEDa no hay enlaces en este proyecto.")) : ordered.map(l => {
+    const k = linkKind(l.url);
+    return /*#__PURE__*/React.createElement("div", {
+      key: l.id,
+      className: "link-row enlace-row",
+      style: {
+        alignItems: "center"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        width: 36,
+        height: 36,
+        borderRadius: 10,
+        background: "var(--bg-soft)",
+        display: "grid",
+        placeItems: "center",
+        fontSize: 17,
+        flexShrink: 0
+      }
+    }, k.emoji), /*#__PURE__*/React.createElement("a", {
+      href: l.url,
+      target: "_blank",
+      rel: "noopener noreferrer",
+      className: "grow",
+      style: {
+        textDecoration: "none",
+        color: "inherit",
+        minWidth: 0
+      },
+      title: l.url
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "title",
+      style: {
+        fontWeight: 700,
+        display: "flex",
+        alignItems: "center",
+        gap: 6
+      }
+    }, l.imp && /*#__PURE__*/React.createElement("span", {
+      title: "Importante"
+    }, "\u2B50"), /*#__PURE__*/React.createElement("span", {
+      style: {
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "nowrap"
+      }
+    }, l.label)), /*#__PURE__*/React.createElement("div", {
+      className: "row-sub",
+      style: {
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "nowrap"
+      }
+    }, k.label, " \xB7 ", linkHost(l.url), l.note ? " · " + l.note : "")), /*#__PURE__*/React.createElement("div", {
+      className: "enlace-acts",
+      style: {
+        display: "flex",
+        gap: 4,
+        flexShrink: 0
+      }
+    }, /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-sm btn-ghost",
+      title: l.imp ? "Quitar de los fijados" : "Fijar arriba",
+      onClick: () => toggleImp(l.id)
+    }, l.imp ? "★" : "☆"), /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-sm btn-ghost",
+      title: "Copiar enlace",
+      onClick: () => {
+        navigator.clipboard && navigator.clipboard.writeText(l.url);
+      }
+    }, /*#__PURE__*/React.createElement(Icon, {
+      name: "copy"
+    })), /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-sm btn-ghost",
+      title: "Editar",
+      onClick: () => startEdit(l)
+    }, /*#__PURE__*/React.createElement(Icon, {
+      name: "edit"
+    })), /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-sm btn-ghost",
+      style: {
+        color: "var(--bad)"
+      },
+      title: "Quitar",
+      onClick: () => del(l.id)
+    }, /*#__PURE__*/React.createElement(Icon, {
+      name: "trash"
+    }))));
+  })), fromScreenings.length > 0 && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("h3", {
+    style: {
+      borderTop: "1px solid var(--line)"
+    }
+  }, "Enlaces de las funciones"), /*#__PURE__*/React.createElement("div", {
+    className: "section-body"
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 12,
+      color: "var(--ink-3)",
+      padding: "2px 0 10px"
+    }
+  }, "Salen solos de las funciones del proyecto. Se cambian en \xABPor contactar\xBB, al editar cada funci\xF3n."), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 7,
+      flexWrap: "wrap"
+    }
+  }, fromScreenings.map(l => /*#__PURE__*/React.createElement(LinkChip, {
+    key: l.id,
+    lk: l
+  }))))));
+};
 const ProjectDetailView = ({
   id,
   lang,
@@ -19178,6 +19618,9 @@ const ProjectDetailView = ({
   const tabs = [{
     id: "contactar",
     label: "Por contactar" + ((pr.screenings || []).length ? " (" + (pr.screenings || []).length + ")" : "")
+  }, {
+    id: "enlaces",
+    label: "Enlaces" + ((pr.links || []).length ? " (" + (pr.links || []).length + ")" : "")
   }, {
     id: "archivos",
     label: "Archivos" + (projectAttachments.length > 0 ? " (" + projectAttachments.length + ")" : "")
@@ -19442,7 +19885,38 @@ const ProjectDetailView = ({
       lineHeight: 1.65,
       whiteSpace: "pre-wrap"
     }
-  }, pr.description)), /*#__PURE__*/React.createElement(Tabs, {
+  }, pr.description), (pr.links || []).some(l => l.imp) && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 14,
+      paddingTop: 12,
+      borderTop: "1px solid var(--line)"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11,
+      fontWeight: 700,
+      letterSpacing: ".06em",
+      textTransform: "uppercase",
+      color: "var(--ink-3)",
+      marginBottom: 8,
+      display: "flex",
+      alignItems: "center",
+      gap: 6
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "link",
+    size: 12
+  }), " Enlaces importantes"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 7,
+      flexWrap: "wrap"
+    }
+  }, (pr.links || []).filter(l => l.imp).map(l => /*#__PURE__*/React.createElement(LinkChip, {
+    key: l.id,
+    lk: l,
+    strong: true
+  }))))), /*#__PURE__*/React.createElement(Tabs, {
     tabs: tabs,
     active: tab,
     onChange: setTab
@@ -19667,6 +20141,10 @@ const ProjectDetailView = ({
   })))))), tab === "contactar" && /*#__PURE__*/React.createElement(CallListView, {
     pr: pr,
     data: data,
+    lang: lang,
+    onUpdateProject: onUpdateProject
+  }), tab === "enlaces" && /*#__PURE__*/React.createElement(LinksTab, {
+    pr: pr,
     lang: lang,
     onUpdateProject: onUpdateProject
   }), tab === "archivos" && /*#__PURE__*/React.createElement("div", {
