@@ -375,10 +375,10 @@ const PersonProfile = ({ id, t, lang, data, go, goBack, addComment, onEditCommen
   };
 
   const alertColors = {
-    error: { bg: "#fff5f5", border: "#fecaca", text: "#dc2626" },
-    warn:  { bg: "#fffbeb", border: "#fde68a", text: "#b45309" },
+    error: { bg: "var(--t-bad)", border: "var(--t-bad-line)", text: "#dc2626" },
+    warn:  { bg: "var(--t-amb)", border: "var(--t-amb-line)", text: "#b45309" },
     info:  { bg: "#f0f9ff", border: "#bae6fd", text: "#0369a1" },
-    good:  { bg: "#f0fdf4", border: "#bbf7d0", text: "#166534" },
+    good:  { bg: "var(--t-good)", border: "#bbf7d0", text: "#166534" },
   };
 
   return (
@@ -450,7 +450,7 @@ const PersonProfile = ({ id, t, lang, data, go, goBack, addComment, onEditCommen
           {/* Email */}
           <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
             <button className="btn"
-              style={p.emailStatus === "bad" ? { color: "var(--bad)", borderColor: "#fecaca", background: "#fff5f5" } : p.emailStatus === "ok" ? { color: "var(--good)", borderColor: "#bbf7d0", background: "#f0fdf4" } : {}}
+              style={p.emailStatus === "bad" ? { color: "var(--bad)", borderColor: "var(--t-bad-line)", background: "var(--t-bad)" } : p.emailStatus === "ok" ? { color: "var(--good)", borderColor: "#bbf7d0", background: "var(--t-good)" } : {}}
               onClick={() => p.email && (window.location.href = "mailto:" + p.email)}>
               <Icon name="mail" />
               {p.emailStatus === "bad" ? (lang === "es" ? "No funciona" : "Not working") : "Email"}
@@ -465,7 +465,7 @@ const PersonProfile = ({ id, t, lang, data, go, goBack, addComment, onEditCommen
             <div style={{ display: "flex", gap: 4 }}>
               <div style={{ position: "relative" }} ref={callMenuRef}>
                 <button className="btn"
-                  style={p.phoneStatus === "bad" ? { color: "var(--bad)", borderColor: "#fecaca", background: "#fff5f5" } : p.phoneStatus === "ok" ? { color: "var(--good)", borderColor: "#bbf7d0", background: "#f0fdf4" } : {}}
+                  style={p.phoneStatus === "bad" ? { color: "var(--bad)", borderColor: "var(--t-bad-line)", background: "var(--t-bad)" } : p.phoneStatus === "ok" ? { color: "var(--good)", borderColor: "#bbf7d0", background: "var(--t-good)" } : {}}
                   onClick={() => p.phone && setShowCallMenu(v => !v)}>
                   <Icon name="phone" />
                   {p.phoneStatus === "bad" ? (lang === "es" ? "No funciona" : "Not working") : (lang === "es" ? "Llamar" : "Call")}
@@ -490,14 +490,14 @@ const PersonProfile = ({ id, t, lang, data, go, goBack, addComment, onEditCommen
                                 <div style={{ fontSize: 11, color: "var(--ink-3)", fontFamily: "var(--font-mono)" }}>{num}</div>
                               </div>
                             </button>
-                            <a className="btn" title="WhatsApp" href={"https://wa.me/" + waNum(num)} target="_blank" rel="noopener noreferrer" style={{ padding: "0 10px", color: "#25D366", borderColor: "#25D36640", background: "#f0fdf4", display: "inline-flex", alignItems: "center", justifyContent: "center" }}
+                            <a className="btn" title="WhatsApp" href={"https://wa.me/" + waNum(num)} target="_blank" rel="noopener noreferrer" style={{ padding: "0 10px", color: "#25D366", borderColor: "#25D36640", background: "var(--t-good)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}
                               onClick={() => setShowCallMenu(false)}>
                               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347"/></svg>
                             </a>
                           </div>
                         );
                       })}
-                      <button className="btn" style={{ justifyContent: "flex-start", gap: 8, padding: "9px 12px", color: "#2D8CFF", borderColor: "#2D8CFF30", background: "#eff6ff" }}
+                      <button className="btn" style={{ justifyContent: "flex-start", gap: 8, padding: "9px 12px", color: "#2D8CFF", borderColor: "#2D8CFF30", background: "var(--t-info)" }}
                         onClick={() => { window.open(p.zoom || "https://zoom.us/", "_blank"); setShowCallMenu(false); }}>
                         <svg width="16" height="16" viewBox="0 0 40 40" fill="none">
                           <rect width="40" height="40" rx="9" fill="#2D8CFF"/>
@@ -515,7 +515,7 @@ const PersonProfile = ({ id, t, lang, data, go, goBack, addComment, onEditCommen
               </div>
               {p.phone && (
                 <a className="btn" title="WhatsApp" href={"https://wa.me/" + waNum(p.phone)} target="_blank" rel="noopener noreferrer"
-                  style={{ padding: "0 10px", color: "#25D366", borderColor: "#25D36640", background: "#f0fdf4", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                  style={{ padding: "0 10px", color: "#25D366", borderColor: "#25D36640", background: "var(--t-good)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
                 </a>
               )}

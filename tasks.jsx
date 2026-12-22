@@ -106,7 +106,7 @@ const BatchTaskModal = ({ t, lang, data, onAddTask, users, currentUser, onClose 
                   {es ? "Sin resultados para estos filtros" : "No results for these filters"}
                 </div>
               ) : (
-                <div style={{ borderRadius: 8, border: "1px solid #bbf7d0", background: "#f0fdf4", overflow: "hidden" }}>
+                <div style={{ borderRadius: 8, border: "1px solid #bbf7d0", background: "var(--t-good)", overflow: "hidden" }}>
                   <div style={{ padding: "8px 12px", display: "flex", alignItems: "center", gap: 8 }}>
                     <div style={{ fontWeight: 700, fontSize: 13, color: "#166534" }}>
                       {matching.length} {es ? "personas seleccionadas" : "people selected"}
@@ -516,7 +516,7 @@ const GlobalTasksView = ({ t, lang, data, go, tasks, onAddTask, onToggleTask, on
                 fontSize: 12, fontWeight: 600, fontFamily: "inherit", cursor: "pointer",
                 padding: "4px 10px", borderRadius: 14,
                 border: "1.5px solid " + (on ? "#f59e0b" : "var(--line)"),
-                background: on ? "#fffbeb" : "var(--bg)",
+                background: on ? "var(--t-amb)" : "var(--bg)",
                 color: on ? "#b45309" : "var(--ink-3)",
               }}>
               {on ? "✓ " : ""}{dt.label}
@@ -530,7 +530,7 @@ const GlobalTasksView = ({ t, lang, data, go, tasks, onAddTask, onToggleTask, on
         )}
       </div>
       {dataIssueTypes.size > 0 && (
-        <div style={{ marginBottom: 14, padding: "8px 14px", borderRadius: 8, background: dataTasks.length ? "#eff6ff" : "var(--bg-soft)", border: "1px solid " + (dataTasks.length ? "#bfdbfe" : "var(--line)"), fontSize: 12.5, color: dataTasks.length ? "#1d4ed8" : "var(--ink-3)", fontWeight: 600 }}>
+        <div style={{ marginBottom: 14, padding: "8px 14px", borderRadius: 8, background: dataTasks.length ? "var(--t-info)" : "var(--bg-soft)", border: "1px solid " + (dataTasks.length ? "#bfdbfe" : "var(--line)"), fontSize: 12.5, color: dataTasks.length ? "#1d4ed8" : "var(--ink-3)", fontWeight: 600 }}>
           {dataTasks.length === 0
             ? (es ? "✓ No se encontraron registros con esos datos pendientes." : "✓ No records found with those missing fields.")
             : (es
@@ -554,7 +554,7 @@ const GlobalTasksView = ({ t, lang, data, go, tasks, onAddTask, onToggleTask, on
                 display: "flex", alignItems: "flex-start", gap: 12,
                 padding: "12px 16px", borderBottom: "1px solid var(--line)",
                 opacity: task.done ? 0.55 : 1,
-                background: task._isData ? "#eff6ff" : task._isDup ? "#fff7ed" : (overdue ? "rgba(239,68,68,.04)" : undefined),
+                background: task._isData ? "var(--t-info)" : task._isDup ? "var(--t-warn)" : (overdue ? "rgba(239,68,68,.04)" : undefined),
               }}>
                 {task._isDup ? (
                   <span style={{ marginTop: 1, fontSize: 16, flexShrink: 0 }} title={lang === "es" ? "Duplicado por revisar" : "Duplicate to review"}>⚠</span>

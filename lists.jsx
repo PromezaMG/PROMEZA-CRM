@@ -274,7 +274,7 @@ const ImportModal = ({ type, lang, onClose, onImport }) => {
           )}
 
           {preview && (
-            <div style={{ marginTop: 14, padding: "12px 14px", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 8 }}>
+            <div style={{ marginTop: 14, padding: "12px 14px", background: "var(--t-good)", border: "1px solid #bbf7d0", borderRadius: 8 }}>
               <div style={{ fontWeight: 600, color: "#166534", marginBottom: 6 }}>
                 ✓ {preview.rows.length} {label.toLowerCase()} listas para importar
               </div>
@@ -563,7 +563,7 @@ const PersonasList = ({ t, lang, data, go, route, onImportPersonas, globalQ = ""
       {issue && (
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, padding: "9px 14px", background: "#fef3c7", border: "1px solid #fcd34d", borderRadius: 8, fontSize: 13 }}>
           <Icon name="alert" size={15} />
-          <span style={{ flex: 1, fontWeight: 600, color: "#92400e" }}>
+          <span style={{ flex: 1, fontWeight: 600, color: "var(--t-amb-ink)" }}>
             {lang === "es" ? "Mostrando solo contactos por revisar (sin teléfono/correo o con datos con problemas)" : "Showing only contacts to review (missing or problematic contact info)"}
           </span>
           <button className="btn btn-sm" onClick={() => setIssue(false)}>
@@ -735,7 +735,7 @@ const PersonasList = ({ t, lang, data, go, route, onImportPersonas, globalQ = ""
             <Icon name="x" /> {lang === "es" ? "Inactivar" : "Deactivate"}
           </button>
           {!showBulkTagInput ? (
-            <button className="btn btn-sm" style={{ color: "#fde68a", borderColor: "rgba(253,230,138,0.4)", background: "transparent" }}
+            <button className="btn btn-sm" style={{ color: "var(--t-amb-line)", borderColor: "rgba(253,230,138,0.4)", background: "transparent" }}
               onClick={() => setShowBulkTagInput(true)}>
               <Icon name="tag" /> {lang === "es" ? "Etiquetar" : "Tag"}
             </button>

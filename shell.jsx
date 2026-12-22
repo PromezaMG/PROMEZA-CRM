@@ -22,11 +22,26 @@ const Sidebar = ({ route, go, t, counts, mobileOpen, onClose }) => {
   return (
     <aside className={"sidebar" + (mobileOpen ? " mobile-open" : "")}>
       <div className="brand">
-        <div className="brand-mark">P</div>
+        <div className={"brand-mark" + (esNavidad() ? " navidad" : "")}>
+          P
+          {esNavidad() && (
+            <svg className="gorro" viewBox="0 0 30 24" fill="none" aria-hidden="true">
+              <path d="M5 17C5 9 9 3 16 3c4 0 7 3 7 6 0 2-.6 4-1.4 5.6L21 17H5z" fill="#dc2626"/>
+              <path d="M5 17C5 9 9 3 16 3c1.3 0 2.5.3 3.4.9C14 5 10 10 9.6 17H5z" fill="#ef4444"/>
+              <rect x="2.5" y="15.5" width="21" height="6.2" rx="3.1" fill="#fff"/>
+              <circle cx="23.5" cy="6.5" r="3.6" fill="#fff"/>
+            </svg>
+          )}
+        </div>
         <div>
           <div className="brand-name">{t.appName}</div>
           <div className="brand-tag">{t.appTag}</div>
         </div>
+        {esNavidad() && (
+          <div className="luces" aria-hidden="true">
+            {Array.from({ length: 11 }, (_, i) => <i key={i} />)}
+          </div>
+        )}
       </div>
       <div className="nav-group">
         <div className="nav-label">CRM</div>
@@ -274,6 +289,16 @@ const Topbar = ({ t, lang, setLang, query, setQuery, onSearchSubmit, onSettings,
   const notifRef = React.useRef(null);
   const searchRef = React.useRef(null);
   const inputRef = React.useRef(null);
+  // Claro / oscuro / seguir al aparato. Se guarda y se aplica tambien al abrir
+  // (en index.html, antes de dibujar, para que no pegue un fogonazo blanco).
+  const [tema, setTema] = React.useState(() => {
+    try { return localStorage.getItem("promeza_tema") || "claro"; } catch (e) { return "claro"; }
+  });
+  const aplicarTema = (val) => {
+    setTema(val);
+    try { localStorage.setItem("promeza_tema", val); } catch (e) {}
+    if (window.ponerTema) window.ponerTema(val);
+  };
   const userInitials = userEmail ? userEmail.slice(0, 2).toUpperCase() : "??";
   const displayName = userEmail ? userEmail.split("@")[0].replace(".", " ") : "";
   const firstName = displayName.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
@@ -655,6 +680,22 @@ const Topbar = ({ t, lang, setLang, query, setQuery, onSearchSubmit, onSettings,
               <div style={{ padding: "8px 16px 10px", borderBottom: "1px solid var(--line)", marginBottom: 4 }}>
                 <div style={{ fontSize: 11, color: "var(--ink-3)", marginBottom: 1 }}>Sesión activa</div>
                 <div style={{ fontSize: 12, fontWeight: 600 }}>{userEmail}</div>
+              </div>
+              <div style={{ padding: "4px 12px 8px", borderBottom: "1px solid var(--line)", marginBottom: 4 }}>
+                <div style={{ fontSize: 11, color: "var(--ink-3)", margin: "2px 4px 6px" }}>Apariencia</div>
+                <div style={{ display: "flex", gap: 4 }}>
+                  {[["claro", "sun", "Claro"], ["oscuro", "moon", "Oscuro"], ["auto", "medio-sol", "Auto"]].map(([val, ic, lbl]) => (
+                    <button key={val} onClick={() => aplicarTema(val)}
+                      title={val === "auto" ? "Sigue el modo claro u oscuro del aparato" : lbl}
+                      style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 3, padding: "7px 2px",
+                        background: tema === val ? "var(--accent-50)" : "transparent",
+                        border: "1px solid " + (tema === val ? "var(--accent)" : "var(--line)"),
+                        color: tema === val ? "var(--accent-700)" : "var(--ink-3)",
+                        borderRadius: 8, cursor: "pointer", fontSize: 10.5, fontWeight: 600, fontFamily: "inherit" }}>
+                      <Icon name={ic} size={15} /> {lbl}
+                    </button>
+                  ))}
+                </div>
               </div>
               <button onClick={() => { setShowUserMenu(false); onSettings(); }}
                 style={{ width: "100%", textAlign: "left", padding: "8px 16px", background: "none", border: "none", cursor: "pointer", fontSize: 13, color: "var(--ink)", fontFamily: "inherit", display: "flex", alignItems: "center", gap: 8 }}>

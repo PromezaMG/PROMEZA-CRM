@@ -344,7 +344,7 @@ const SettingsModal = ({ t, lang, data, cryptoKey, onClose, onLogout, onRestoreD
           {/* â”€â”€â”€ Airtable â”€â”€â”€ */}
           {tab === "airtable" && (
             <div>
-              <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 8, padding: "12px 16px", marginBottom: 16, display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ background: "var(--t-good)", border: "1px solid #bbf7d0", borderRadius: 8, padding: "12px 16px", marginBottom: 16, display: "flex", alignItems: "center", gap: 10 }}>
                 <div style={{ width: 32, height: 32, borderRadius: 8, background: "#10b981", display: "grid", placeItems: "center", flexShrink: 0 }}>
                   <Icon name="check" size={16} style={{ color: "#fff" }} />
                 </div>
@@ -359,9 +359,9 @@ const SettingsModal = ({ t, lang, data, cryptoKey, onClose, onLogout, onRestoreD
               {syncStatus && (
                 <div style={{
                   marginBottom: 12, padding: "10px 14px", borderRadius: 8, fontSize: 12.5,
-                  background: syncStatus.startsWith("âœ“") ? "#f0fdf4" : "#fff5f5",
-                  color: syncStatus.startsWith("âœ“") ? "#166534" : "#991b1b",
-                  border: "1px solid " + (syncStatus.startsWith("âœ“") ? "#bbf7d0" : "#fecaca"),
+                  background: syncStatus.startsWith("âœ“") ? "var(--t-good)" : "var(--t-bad)",
+                  color: syncStatus.startsWith("âœ“") ? "#166534" : "var(--t-bad-ink)",
+                  border: "1px solid " + (syncStatus.startsWith("âœ“") ? "#bbf7d0" : "var(--t-bad-line)"),
                 }}>
                   {syncStatus}
                 </div>
@@ -508,7 +508,7 @@ const SettingsModal = ({ t, lang, data, cryptoKey, onClose, onLogout, onRestoreD
 
               <div style={{ borderTop: "1px solid var(--line)", paddingTop: 20 }}>
                 <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 4 }}>{lang === "es" ? "Importar / Restaurar" : "Import / Restore"}</div>
-                <div style={{ background: "#fff5f5", border: "1px solid #fecaca", borderRadius: 8, padding: "10px 14px", marginBottom: 10, fontSize: 12, color: "#991b1b" }}>
+                <div style={{ background: "var(--t-bad)", border: "1px solid var(--t-bad-line)", borderRadius: 8, padding: "10px 14px", marginBottom: 10, fontSize: 12, color: "var(--t-bad-ink)" }}>
                   âš  {lang === "es" ? "Esto reemplazarÃ¡ TODOS los datos actuales." : "This will replace ALL current data."}
                 </div>
                 <label className="btn" style={{ cursor: "pointer" }}>
@@ -518,7 +518,7 @@ const SettingsModal = ({ t, lang, data, cryptoKey, onClose, onLogout, onRestoreD
               </div>
 
               {backupMsg && (
-                <div style={{ marginTop: 12, padding: "10px 14px", borderRadius: 8, fontSize: 12.5, background: backupMsg.type === "ok" ? "#f0fdf4" : "#fff5f5", color: backupMsg.type === "ok" ? "#166534" : "#991b1b", border: "1px solid " + (backupMsg.type === "ok" ? "#bbf7d0" : "#fecaca") }}>
+                <div style={{ marginTop: 12, padding: "10px 14px", borderRadius: 8, fontSize: 12.5, background: backupMsg.type === "ok" ? "var(--t-good)" : "var(--t-bad)", color: backupMsg.type === "ok" ? "#166534" : "var(--t-bad-ink)", border: "1px solid " + (backupMsg.type === "ok" ? "#bbf7d0" : "var(--t-bad-line)") }}>
                   {backupMsg.text}
                 </div>
               )}
@@ -624,7 +624,7 @@ const RemindersModal = ({ lang, data, onClose, go }) => {
                 âš  {overdueTasks.length} {lang === "es" ? "tarea" + (overdueTasks.length !== 1 ? "s vencidas" : " vencida") : "overdue task" + (overdueTasks.length !== 1 ? "s" : "")}
               </div>
               {overdueTasks.slice(0, 5).map(tk => (
-                <div key={tk.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 10px", background: "#fff5f5", borderRadius: 7, marginBottom: 4, border: "1px solid #fecaca" }}>
+                <div key={tk.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 10px", background: "var(--t-bad)", borderRadius: 7, marginBottom: 4, border: "1px solid var(--t-bad-line)" }}>
                   <Icon name="check" size={12} style={{ color: "#ef4444", flexShrink: 0 }} />
                   <span style={{ flex: 1, fontSize: 12.5, fontWeight: 500 }}>{tk.text}</span>
                   {tk.personaName && <span style={{ fontSize: 11, color: "#b91c1c", fontWeight: 600 }}>{tk.personaName}</span>}
@@ -2695,7 +2695,7 @@ const App = () => {
       {atSyncMsg && (
         <div onClick={() => setAtSyncMsg(null)} style={{
           position: "fixed", bottom: 16, left: "50%", transform: "translateX(-50%)",
-          background: atSyncMsg.type === "ok" ? "#166534" : atSyncMsg.type === "warn" ? "#92400e" : "#991b1b",
+          background: atSyncMsg.type === "ok" ? "#166534" : atSyncMsg.type === "warn" ? "var(--t-amb-ink)" : "var(--t-bad-ink)",
           color: "#fff", padding: "8px 18px", borderRadius: 20, fontSize: 12.5, fontWeight: 500,
           zIndex: 9999, cursor: "pointer", boxShadow: "0 2px 12px rgba(0,0,0,.25)", maxWidth: "90vw", textAlign: "center",
         }}>

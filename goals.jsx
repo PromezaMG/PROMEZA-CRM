@@ -212,12 +212,12 @@ const NewGoalForm = ({ data, onClose, onSave }) => {
           {error && (
             <div
               style={{
-                background: "#fff5f5",
-                border: "1px solid #fecaca",
+                background: "var(--t-bad)",
+                border: "1px solid var(--t-bad-line)",
                 borderRadius: 8,
                 padding: "10px 14px",
                 fontSize: 13,
-                color: "#991b1b",
+                color: "var(--t-bad-ink)",
               }}
             >
               {error}
@@ -551,7 +551,7 @@ const GoalCard = ({ goal, data, onDelete }) => {
                   gap: 4,
                   padding: "2px 8px",
                   borderRadius: 12,
-                  background: "#f0fdf4",
+                  background: "var(--t-good)",
                   border: "1px solid #bbf7d0",
                   fontSize: 11,
                   fontWeight: 700,
@@ -718,8 +718,8 @@ const GoalsView = ({ lang, data, go, onAddGoal, onUpdateGoal, onDeleteGoal }) =>
       >
         {[
           { label: "Metas activas", value: stats.active, color: "var(--accent)", bg: "var(--accent-50)" },
-          { label: "Completadas", value: stats.completed, color: "var(--good)", bg: "#f0fdf4" },
-          { label: "Vencidas", value: stats.overdue, color: stats.overdue > 0 ? "var(--bad)" : "var(--ink-4)", bg: stats.overdue > 0 ? "#fff5f5" : "var(--bg-soft)" },
+          { label: "Completadas", value: stats.completed, color: "var(--good)", bg: "var(--t-good)" },
+          { label: "Vencidas", value: stats.overdue, color: stats.overdue > 0 ? "var(--bad)" : "var(--ink-4)", bg: stats.overdue > 0 ? "var(--t-bad)" : "var(--bg-soft)" },
         ].map((s) => (
           <div
             key={s.label}

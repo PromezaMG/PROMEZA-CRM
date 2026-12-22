@@ -318,13 +318,6 @@ const DonutChart = ({ segments, size = 110 }) => {
   );
 };
 
-// Las lucecitas del banner salen del 1 de diciembre al 6 de enero (Reyes).
-// Fuera de esas fechas no se dibujan.
-const esNavidad = () => {
-  const d = new Date();
-  return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
-};
-
 const Home = ({ t, lang, data, go }) => {
   const { personas, entities } = data;
   const today = new Date().toISOString().slice(0, 10);
@@ -497,15 +490,15 @@ const Home = ({ t, lang, data, go }) => {
 
       {/* Overdue tasks alert */}
       {overdueTasksList.length > 0 && (
-        <div style={{ background: "#fff5f5", border: "1px solid #fecaca", borderRadius: 12, padding: "12px 16px", marginBottom: 16, animation: "slideUp .3s ease-out" }}>
+        <div style={{ background: "var(--t-bad)", border: "1px solid var(--t-bad-line)", borderRadius: 12, padding: "12px 16px", marginBottom: 16, animation: "slideUp .3s ease-out" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
             <Icon name="alert" size={16} style={{ color: "#ef4444" }} />
-            <span style={{ fontWeight: 700, fontSize: 13.5, color: "#991b1b" }}>{overdueTasksList.length} {lang === "en" ? "overdue task" + (overdueTasksList.length !== 1 ? "s" : "") : "tarea" + (overdueTasksList.length !== 1 ? "s" : "") + " vencida" + (overdueTasksList.length !== 1 ? "s" : "")}</span>
-            <GoLink route={{ name: "tasks" }} className="btn btn-sm" style={{ marginLeft: "auto", fontSize: 11, background: "#fef2f2", borderColor: "#fecaca", color: "#b91c1c" }}>{lang === "en" ? "View all" : "Ver todas"}</GoLink>
+            <span style={{ fontWeight: 700, fontSize: 13.5, color: "var(--t-bad-ink)" }}>{overdueTasksList.length} {lang === "en" ? "overdue task" + (overdueTasksList.length !== 1 ? "s" : "") : "tarea" + (overdueTasksList.length !== 1 ? "s" : "") + " vencida" + (overdueTasksList.length !== 1 ? "s" : "")}</span>
+            <GoLink route={{ name: "tasks" }} className="btn btn-sm" style={{ marginLeft: "auto", fontSize: 11, background: "var(--t-bad)", borderColor: "var(--t-bad-line)", color: "#b91c1c" }}>{lang === "en" ? "View all" : "Ver todas"}</GoLink>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             {overdueTasksList.map(tk => (
-              <div key={tk.id} style={{ display: "flex", alignItems: "center", gap: 6, padding: "5px 10px", background: "#fff", borderRadius: 7, border: "1px solid #fecaca", fontSize: 12 }}>
+              <div key={tk.id} style={{ display: "flex", alignItems: "center", gap: 6, padding: "5px 10px", background: "var(--bg-card)", borderRadius: 7, border: "1px solid var(--t-bad-line)", fontSize: 12 }}>
                 <Icon name="check" size={11} style={{ color: "#ef4444", flexShrink: 0 }} />
                 <span style={{ fontWeight: 500 }}>{tk.text}</span>
                 {tk.personaName && <span style={{ color: "#b91c1c", fontWeight: 600 }}>· {tk.personaName}</span>}

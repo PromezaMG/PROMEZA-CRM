@@ -56,6 +56,14 @@
   --side-w: 230px;
   --top-h:  56px;
 
+
+  /* Fondos palidos de los avisos (rojo, naranja, amarillo, verde, azul) */
+  --t-bad:   #fff5f5;  --t-bad-line:  #fecaca;  --t-bad-ink:  #991b1b;
+  --t-warn:  #fff7ed;  --t-warn-line: #fed7aa;  --t-warn-ink: #c2410c;
+  --t-amb:   #fffbeb;  --t-amb-line:  #fde68a;  --t-amb-ink:  #92400e;
+  --t-good:  #f0fdf4;  --t-good-line: #bbf7d0;  --t-good-ink: #065f46;
+  --t-info:  #eff6ff;  --t-info-line: #bfdbfe;  --t-info-ink: #1e40af;
+
   /* Fonts */
   --font-ui:   'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
@@ -218,7 +226,7 @@ button { font-family: inherit; }
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-100);
-  background: #fff;
+  background: var(--bg-card);
 }
 .search-icon {
   position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
@@ -687,7 +695,7 @@ button { font-family: inherit; }
   border-color: #8ba6de; background: #eaf1fd;
 }
 .field input:focus, .field select:focus, .field textarea:focus {
-  outline: none; border-color: var(--accent); background: #fff;
+  outline: none; border-color: var(--accent); background: var(--bg-card);
   box-shadow: 0 0 0 3px var(--accent-100);
 }
 .field input::placeholder, .field textarea::placeholder { color: #8890a6; }
@@ -1467,4 +1475,91 @@ select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
 /* Quien pidió menos movimiento las ve encendidas y quietas. */
 @media (prefers-reduced-motion: reduce) {
   .luces i { animation: none; opacity: .9; box-shadow: 0 0 7px 1px currentColor; }
+}
+
+/* ══ MODO OSCURO ══════════════════════════════════════════════════════════
+   Solo se cambian las variables de :root. Todo lo que usa var(--...) se
+   adapta solo; lo que tiene color escrito a mano se corrige mas abajo. */
+html[data-tema="oscuro"] {
+  --bg:          #0f1117;
+  --bg-soft:     #15181f;
+  --bg-tint:     #1b2030;
+  --bg-card:     #181b23;
+
+  --line:        #272b36;
+  --line-strong: #39404f;
+
+  --ink:   #e8eaf0;
+  --ink-2: #c3c8d4;
+  --ink-3: #959cad;
+  --ink-4: #6f7686;
+
+  /* el indigo puro se apaga sobre negro: se aclara */
+  --accent:      #818cf8;
+  --accent-700:  #a5b4fc;
+  --accent-50:   #1e2235;
+  --accent-100:  #2a3050;
+
+  --good:  #34d399;
+  --warn:  #fbbf24;
+  --bad:   #f87171;
+
+  /* la barra lateral ya era oscura: se separa un poco del fondo */
+  --side-bg:     #0a0c11;
+  --side-line:   rgba(255,255,255,.07);
+
+  /* las sombras negras no se ven sobre negro: se marcan con el borde */
+  --shadow-xs: 0 1px 2px rgba(0,0,0,.45);
+  --shadow-sm: 0 1px 3px rgba(0,0,0,.5), 0 1px 2px rgba(0,0,0,.35);
+  --shadow-md: 0 4px 12px rgba(0,0,0,.5), 0 2px 4px rgba(0,0,0,.35);
+  --shadow-lg: 0 16px 40px rgba(0,0,0,.6), 0 4px 10px rgba(0,0,0,.4);
+  --shadow-xl: 0 24px 64px rgba(0,0,0,.7), 0 8px 20px rgba(0,0,0,.5);
+
+
+  /* Avisos: en oscuro el tinte palido deslumbra, se invierte */
+  --t-bad:   #2b1517;  --t-bad-line:  #7f3034;  --t-bad-ink:  #fca5a5;
+  --t-warn:  #2b1c0f;  --t-warn-line: #7c4318;  --t-warn-ink: #fdba74;
+  --t-amb:   #2a2210;  --t-amb-line:  #78601d;  --t-amb-ink:  #fcd34d;
+  --t-good:  #10251b;  --t-good-line: #1f5c42;  --t-good-ink: #6ee7b7;
+  --t-info:  #141e33;  --t-info-line: #2d4a85;  --t-info-ink: #93c5fd;
+
+  color-scheme: dark;   /* barras de scroll, menus y campos del navegador en oscuro */
+}
+
+/* Correcciones puntuales: sitios con color escrito a mano que no se adaptan solos. */
+html[data-tema="oscuro"] .field input,
+html[data-tema="oscuro"] .field select,
+html[data-tema="oscuro"] .field textarea,
+html[data-tema="oscuro"] input,
+html[data-tema="oscuro"] select,
+html[data-tema="oscuro"] textarea {
+  background: var(--bg-soft);
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+html[data-tema="oscuro"] .field input:focus,
+html[data-tema="oscuro"] .field select:focus,
+html[data-tema="oscuro"] .field textarea:focus {
+  border-color: #6b7fd7; background: #1b2030;
+}
+html[data-tema="oscuro"] input::placeholder,
+html[data-tema="oscuro"] textarea::placeholder { color: var(--ink-4); }
+/* El mapa de Leaflet viene en claro: se apaga para que no deslumbre. */
+html[data-tema="oscuro"] .leaflet-tile { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.9); }
+html[data-tema="oscuro"] .leaflet-container { background: var(--bg-soft); }
+/* Las lucecitas se ven aun mejor sobre oscuro: no se tocan. */
+
+/* ── Navidad en la barra lateral ────────────────────────────────────────────
+   Una tira de luces colgando del borde de abajo del bloque de marca, y un
+   gorrito de Papá Noel sobre la P. Todo CSS, sin imágenes. */
+.brand { position: relative; }
+.brand .luces { bottom: -8px; left: 12px; right: 12px; }
+
+.brand-mark.navidad { position: relative; overflow: visible; }
+.gorro {
+  position: absolute;
+  left: -9px; top: -14px;
+  width: 30px; height: 24px;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,.5));
 }

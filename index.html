@@ -122,7 +122,34 @@ window.msalListo = new Promise(function (ok) {
   onload="window.__msalOk && window.__msalOk(); console.log('MSAL loaded OK, window.msal=', typeof window.msal)"
   onerror="console.error('MSAL LOCAL FILE FAILED TO LOAD')"></script>
 
-<link rel="stylesheet" href="styles.css?v=268" />
+<link rel="stylesheet" href="styles.css?v=269" />
+
+<!-- Claro / oscuro. Se aplica ANTES de dibujar para que no pegue un fogonazo
+     blanco al abrir; "auto" sigue lo que tenga puesto el aparato. -->
+<script>
+window.ponerTema = function (val) {
+  try {
+    var auto = (val === "auto") || (!val && false);
+    var oscuro = val === "oscuro" ||
+      (auto && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    if (oscuro) document.documentElement.setAttribute("data-tema", "oscuro");
+    else document.documentElement.removeAttribute("data-tema");
+  } catch (e) {}
+};
+(function () {
+  var val = "claro";
+  try { val = localStorage.getItem("promeza_tema") || "claro"; } catch (e) {}
+  window.ponerTema(val);
+  // En "auto", si el aparato cambia de claro a oscuro, la pagina lo sigue al vuelo.
+  try {
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
+      var v = "claro";
+      try { v = localStorage.getItem("promeza_tema") || "claro"; } catch (e) {}
+      if (v === "auto") window.ponerTema("auto");
+    });
+  } catch (e) {}
+})();
+</script>
 <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#4f46e5" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -137,7 +164,11 @@ window.msalListo = new Promise(function (ok) {
   #promeza-splash { position: fixed; inset: 0; display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 16px; background: #f7f8fa;
     font-family: 'Inter', system-ui, sans-serif; z-index: 9999; }
-  @media (prefers-color-scheme: dark) { #promeza-splash { background: #0f1424; } }
+  /* Si eligio oscuro, el splash arranca oscuro: manda lo elegido, no el aparato. */
+  html[data-tema="oscuro"] #promeza-splash { background: #0f1117; }
+  html[data-tema="oscuro"] #promeza-splash .ps-name { color: #818cf8; }
+  html[data-tema="oscuro"] #promeza-splash .ps-ring { border-color: rgba(129,140,248,.2); border-top-color: #818cf8; }
+  html[data-tema="oscuro"] #promeza-splash .ps-sub { color: #959cad; }
   #promeza-splash .ps-ring { width: 40px; height: 40px; border: 4px solid rgba(79,70,229,.2);
     border-top-color: #4f46e5; border-radius: 50%; animation: promezaSplashSpin .7s linear infinite; }
   #promeza-splash .ps-name { font-size: 20px; font-weight: 700; letter-spacing: .12em; color: #4f46e5; }
@@ -162,8 +193,8 @@ window.splashPaso = function (texto) {
 </script>
 
 <!-- React (servido desde el propio sitio: una conexion menos que abrir) -->
-<script src="react.production.min.js?v=268"></script>
-<script src="react-dom.production.min.js?v=268"></script>
+<script src="react.production.min.js?v=269"></script>
+<script src="react-dom.production.min.js?v=269"></script>
 
 <!-- Data + utilities -->
 <!-- data.js y data_churches.js pesan 6 MB juntos y solo sirven para las
@@ -195,8 +226,8 @@ window.splashPaso = function (texto) {
   } catch (e) { hacenFalta = true; }
   window.PROMEZA_SIN_SEMILLA = !hacenFalta;
   if (hacenFalta) {
-    document.write('<scr' + 'ipt src="data.js?v=268"></scr' + 'ipt>');
-    document.write('<scr' + 'ipt src="data_churches.js?v=268"></scr' + 'ipt>');
+    document.write('<scr' + 'ipt src="data.js?v=269"></scr' + 'ipt>');
+    document.write('<scr' + 'ipt src="data_churches.js?v=269"></scr' + 'ipt>');
   } else {
     console.log('PROMEZA: migraciones al dia, no se bajan las semillas (6 MB menos)');
   }
@@ -207,7 +238,7 @@ window.splashPaso = function (texto) {
 
 <!-- Precompiled app: all .jsx files transpiled to plain JS at build time.
      No in-browser Babel (removed) — this is the main load-speed win. -->
-<script src="bundle.229.js?v=268"></script>
+<script src="bundle.229.js?v=269"></script>
 
 <script>
   if ('serviceWorker' in navigator) {
@@ -222,7 +253,7 @@ window.splashPaso = function (texto) {
       window.location.reload();
     });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=268')
+      navigator.serviceWorker.register('./sw.js?v=269')
         .then(r => { console.log('SW registered'); r.update(); })
         .catch(e => console.warn('SW failed:', e));
     });

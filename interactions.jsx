@@ -230,7 +230,7 @@ const TasksTab = ({ personId, tasks, onAddTask, onToggleTask, onDeleteTask, lang
         {/* Virtual pending task: this contact has a possible duplicate (from the
             "Revisar duplicado" tag). Not stored — derived so it stays in sync. */}
         {hasDuplicate && (
-          <div style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "10px 12px", marginBottom: 8, borderRadius: 8, background: "#fff7ed", border: "1px solid #fed7aa" }}>
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "10px 12px", marginBottom: 8, borderRadius: 8, background: "var(--t-warn)", border: "1px solid var(--t-warn-line)" }}>
             <input
               type="checkbox"
               checked={false}

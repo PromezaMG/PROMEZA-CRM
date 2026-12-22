@@ -128,7 +128,7 @@ const AudiencePreview = ({ personas, filters }) => {
         <div style={{
           display: "flex", alignItems: "center", gap: 6,
           padding: "7px 10px", borderRadius: 8, marginBottom: 10,
-          background: "#fff5f5", border: "1px solid #fecaca",
+          background: "var(--t-bad)", border: "1px solid var(--t-bad-line)",
           fontSize: 12, color: "var(--bad)",
         }}>
           <Icon name="alert" size={13} />
@@ -150,8 +150,8 @@ const AudiencePreview = ({ personas, filters }) => {
             <div key={p.id} style={{
               display: "flex", alignItems: "center", gap: 9,
               padding: "6px 10px", borderRadius: 8,
-              background: p.email ? "var(--bg-soft)" : "#fff5f5",
-              border: "1px solid " + (p.email ? "var(--line)" : "#fecaca"),
+              background: p.email ? "var(--bg-soft)" : "var(--t-bad)",
+              border: "1px solid " + (p.email ? "var(--line)" : "var(--t-bad-line)"),
             }}>
               <div className="av-circle" style={{
                 background: p.color || "var(--accent)",
@@ -429,7 +429,7 @@ const NewCampaignForm = ({ data, lang, onSaveCampaign, onBack }) => {
               <div style={{
                 display: "flex", alignItems: "flex-start", gap: 8,
                 padding: "10px 14px", borderRadius: 8, marginBottom: 14,
-                background: "#fff5f5", border: "1px solid #fecaca",
+                background: "var(--t-bad)", border: "1px solid var(--t-bad-line)",
                 fontSize: 12.5, color: "var(--bad)",
               }}>
                 <Icon name="alert" size={14} style={{ flexShrink: 0, marginTop: 1 }} />
@@ -443,7 +443,7 @@ const NewCampaignForm = ({ data, lang, onSaveCampaign, onBack }) => {
             {error && (
               <div style={{
                 padding: "10px 14px", borderRadius: 8, marginBottom: 14,
-                background: "#fff5f5", border: "1px solid #fecaca",
+                background: "var(--t-bad)", border: "1px solid var(--t-bad-line)",
                 fontSize: 12.5, color: "var(--bad)",
               }}>
                 {error}
@@ -455,7 +455,7 @@ const NewCampaignForm = ({ data, lang, onSaveCampaign, onBack }) => {
               <div style={{
                 display: "flex", alignItems: "center", gap: 8,
                 padding: "10px 14px", borderRadius: 8, marginBottom: 14,
-                background: "#f0fdf4", border: "1px solid #bbf7d0",
+                background: "var(--t-good)", border: "1px solid #bbf7d0",
                 fontSize: 13, color: "#166534", fontWeight: 600,
               }}>
                 <Icon name="check" size={14} />

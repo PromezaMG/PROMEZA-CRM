@@ -93,7 +93,7 @@ const AttachmentsTab = ({ targetId, attachments, onAdd, onDelete, lang, currentU
 
       <div className="section-body">
         {storageWarning && (
-          <div style={{ background: "#fff7ed", border: "1px solid #fed7aa", borderRadius: 8, padding: "8px 12px", fontSize: 12, color: "#c2410c", marginBottom: 12 }}>
+          <div style={{ background: "var(--t-warn)", border: "1px solid var(--t-warn-line)", borderRadius: 8, padding: "8px 12px", fontSize: 12, color: "var(--t-warn-ink)", marginBottom: 12 }}>
             <Icon name="alert" size={13} /> {lang === "es"
               ? `Uso de almacenamiento: ${fmtBytes(totalBytes)}. Cerca del límite de localStorage (~5 MB por dominio).`
               : `Storage used: ${fmtBytes(totalBytes)}. Near localStorage limit (~5 MB per domain).`}

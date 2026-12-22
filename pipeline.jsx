@@ -81,7 +81,7 @@ const PipelineView = ({ t, lang, data, go, onUpdatePerson }) => {
       <div style={{
         background: isOverdue ? "#fff8f8" : "var(--bg)",
         borderRadius: 12,
-        border: "1px solid " + (isOverdue ? "#fecaca" : "var(--line)"),
+        border: "1px solid " + (isOverdue ? "var(--t-bad-line)" : "var(--line)"),
         borderLeft: "4px solid " + (stage ? stage.color : "var(--line)"),
         padding: "13px 14px 11px",
         display: "flex", flexDirection: "column", gap: 8,
@@ -206,7 +206,7 @@ const PipelineView = ({ t, lang, data, go, onUpdatePerson }) => {
 
     return (
       <div style={{
-        background: "var(--bg)", borderRadius: 12, border: "1px solid #fde68a",
+        background: "var(--bg)", borderRadius: 12, border: "1px solid var(--t-amb-line)",
         borderLeft: "4px solid #f59e0b",
         padding: "13px 14px 11px", display: "flex", flexDirection: "column", gap: 8,
         boxShadow: "0 1px 3px rgba(0,0,0,.05)", transition: "box-shadow .15s, transform .15s", cursor: "pointer",
@@ -222,7 +222,7 @@ const PipelineView = ({ t, lang, data, go, onUpdatePerson }) => {
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontWeight: 700, fontSize: 13, display: "flex", alignItems: "center", gap: 6 }}>
               <span>{fullName(p)}</span>
-              <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#f59e0b", background: "#fffbeb", padding: "1px 5px", borderRadius: 4, flexShrink: 0, fontWeight: 700 }}>#{getUID(p.id)}</span>
+              <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#f59e0b", background: "var(--t-amb)", padding: "1px 5px", borderRadius: 4, flexShrink: 0, fontWeight: 700 }}>#{getUID(p.id)}</span>
             </div>
             <div style={{ fontSize: 11.5, color: "var(--ink-3)" }}>
               {t.roles[p.role] || p.role}{p.city ? " · " + p.city : ""}
@@ -231,7 +231,7 @@ const PipelineView = ({ t, lang, data, go, onUpdatePerson }) => {
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
           {issues.map(issue => (
-            <span key={issue} style={{ fontSize: 11.5, fontWeight: 600, color: "#92400e", background: "#fef3c7", padding: "2px 8px", borderRadius: 5, display: "flex", alignItems: "center", gap: 4 }}>
+            <span key={issue} style={{ fontSize: 11.5, fontWeight: 600, color: "var(--t-amb-ink)", background: "#fef3c7", padding: "2px 8px", borderRadius: 5, display: "flex", alignItems: "center", gap: 4 }}>
               <Icon name="alert" size={11} /> {issue}
             </span>
           ))}
@@ -393,7 +393,7 @@ const PipelineView = ({ t, lang, data, go, onUpdatePerson }) => {
             </div>
           ) : (
             <>
-              <div style={{ marginBottom: 12, padding: "10px 14px", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 10, fontSize: 12.5, color: "#92400e", fontWeight: 500 }}>
+              <div style={{ marginBottom: 12, padding: "10px 14px", background: "var(--t-amb)", border: "1px solid var(--t-amb-line)", borderRadius: 10, fontSize: 12.5, color: "var(--t-amb-ink)", fontWeight: 500 }}>
                 <Icon name="alert" size={13} /> {filteredReview.length} contacto{filteredReview.length !== 1 ? "s" : ""} con información incompleta o incorrecta. Haz clic en cada uno para corregir.
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 10 }}>

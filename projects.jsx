@@ -15,7 +15,7 @@ window.PROJECT_TYPES = [
 
 window.PROJECT_STATUSES = [
   { id: "planificado", label: "Planificado",  color: "#6366f1", bg: "#eef2ff" },
-  { id: "activo",      label: "En curso",     color: "#059669", bg: "#f0fdf4" },
+  { id: "activo",      label: "En curso",     color: "#059669", bg: "var(--t-good)" },
   { id: "completado",  label: "Completado",   color: "#0369a1", bg: "#f0f9ff" },
   { id: "cancelado",   label: "Cancelado",    color: "#94a3b8", bg: "#f8fafc" },
 ];
@@ -254,8 +254,8 @@ const ProjectsListView = ({ lang, data, go, onAddProject }) => {
 // ─── Por contactar: funciones de un proyecto + lista de llamadas ───
 window.CALL_STATES = [
   { id: "llamado",    label: "Llamado",     color: "#6366f1", bg: "#eef2ff" },
-  { id: "si",         label: "Sí va",       color: "#059669", bg: "#f0fdf4" },
-  { id: "nocontesto", label: "No contestó", color: "#d97706", bg: "#fffbeb" },
+  { id: "si",         label: "Sí va",       color: "#059669", bg: "var(--t-good)" },
+  { id: "nocontesto", label: "No contestó", color: "#d97706", bg: "var(--t-amb)" },
   { id: "nova",       label: "No va",       color: "#64748b", bg: "#f1f5f9" },
 ];
 const getCallState = (id) => (window.CALL_STATES || []).find(s => s.id === id) || null;
@@ -757,7 +757,7 @@ const CallListView = ({ pr, data, lang, onUpdateProject }) => {
                   {[tels.map(fmtTel).join("  |  "), mails.join("  |  ")].filter(Boolean).join("  |  ") || "sin teléfono ni correo"}
                 </div>
               </div>
-              {st && <span style={{ padding: "3px 10px", borderRadius: 8, fontSize: 11.5, fontWeight: 700, background: "#fff", color: st.color, border: "1px solid " + st.color + "55" }}>{st.label}</span>}
+              {st && <span style={{ padding: "3px 10px", borderRadius: 8, fontSize: 11.5, fontWeight: 700, background: "var(--bg-card)", color: st.color, border: "1px solid " + st.color + "55" }}>{st.label}</span>}
             </div>
 
             <div className="call-row" style={{ marginTop: 9 }}>

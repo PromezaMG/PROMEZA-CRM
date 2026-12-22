@@ -1,6 +1,13 @@
 
 ;/* ===== ui.jsx ===== */
 function _extends() { return _extends = Object.assign ? Object.assign.bind() : function (n) { for (var e = 1; e < arguments.length; e++) { var t = arguments[e]; for (var r in t) ({}).hasOwnProperty.call(t, r) && (n[r] = t[r]); } return n; }, _extends.apply(null, arguments); }
+// Las lucecitas del banner salen del 1 de diciembre al 6 de enero (Reyes).
+// Fuera de esas fechas no se dibujan.
+const esNavidad = () => {
+  const d = new Date();
+  return d.getMonth() === 11 || d.getMonth() === 0 && d.getDate() <= 6;
+};
+
 // PROMEZA CRM — Icons + small UI helpers
 
 const Icon = ({
@@ -265,6 +272,22 @@ const Icon = ({
         y1: "3",
         x2: "12",
         y2: "15"
+      }));
+    case "moon":
+      return /*#__PURE__*/React.createElement("svg", common, /*#__PURE__*/React.createElement("path", {
+        d: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"
+      }));
+    case "medio-sol":
+      return /*#__PURE__*/React.createElement("svg", common, /*#__PURE__*/React.createElement("circle", {
+        cx: "12",
+        cy: "12",
+        r: "9"
+      }), /*#__PURE__*/React.createElement("path", {
+        d: "M12 3v18"
+      }), /*#__PURE__*/React.createElement("path", {
+        d: "M12 3a9 9 0 0 1 0 18z",
+        fill: "currentColor",
+        stroke: "none"
       }));
     case "sun":
       return /*#__PURE__*/React.createElement("svg", common, /*#__PURE__*/React.createElement("circle", {
@@ -1429,12 +1452,42 @@ const Sidebar = ({
   }, /*#__PURE__*/React.createElement("div", {
     className: "brand"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "brand-mark"
-  }, "P"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "brand-mark" + (esNavidad() ? " navidad" : "")
+  }, "P", esNavidad() && /*#__PURE__*/React.createElement("svg", {
+    className: "gorro",
+    viewBox: "0 0 30 24",
+    fill: "none",
+    "aria-hidden": "true"
+  }, /*#__PURE__*/React.createElement("path", {
+    d: "M5 17C5 9 9 3 16 3c4 0 7 3 7 6 0 2-.6 4-1.4 5.6L21 17H5z",
+    fill: "#dc2626"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M5 17C5 9 9 3 16 3c1.3 0 2.5.3 3.4.9C14 5 10 10 9.6 17H5z",
+    fill: "#ef4444"
+  }), /*#__PURE__*/React.createElement("rect", {
+    x: "2.5",
+    y: "15.5",
+    width: "21",
+    height: "6.2",
+    rx: "3.1",
+    fill: "#fff"
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "23.5",
+    cy: "6.5",
+    r: "3.6",
+    fill: "#fff"
+  }))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "brand-name"
   }, t.appName), /*#__PURE__*/React.createElement("div", {
     className: "brand-tag"
-  }, t.appTag))), /*#__PURE__*/React.createElement("div", {
+  }, t.appTag)), esNavidad() && /*#__PURE__*/React.createElement("div", {
+    className: "luces",
+    "aria-hidden": "true"
+  }, Array.from({
+    length: 11
+  }, (_, i) => /*#__PURE__*/React.createElement("i", {
+    key: i
+  })))), /*#__PURE__*/React.createElement("div", {
     className: "nav-group"
   }, /*#__PURE__*/React.createElement("div", {
     className: "nav-label"
@@ -2013,6 +2066,22 @@ const Topbar = ({
   const notifRef = React.useRef(null);
   const searchRef = React.useRef(null);
   const inputRef = React.useRef(null);
+  // Claro / oscuro / seguir al aparato. Se guarda y se aplica tambien al abrir
+  // (en index.html, antes de dibujar, para que no pegue un fogonazo blanco).
+  const [tema, setTema] = React.useState(() => {
+    try {
+      return localStorage.getItem("promeza_tema") || "claro";
+    } catch (e) {
+      return "claro";
+    }
+  });
+  const aplicarTema = val => {
+    setTema(val);
+    try {
+      localStorage.setItem("promeza_tema", val);
+    } catch (e) {}
+    if (window.ponerTema) window.ponerTema(val);
+  };
   const userInitials = userEmail ? userEmail.slice(0, 2).toUpperCase() : "??";
   const displayName = userEmail ? userEmail.split("@")[0].replace(".", " ") : "";
   const firstName = displayName.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
@@ -2699,7 +2768,47 @@ const Topbar = ({
       fontSize: 12,
       fontWeight: 600
     }
-  }, userEmail)), /*#__PURE__*/React.createElement("button", {
+  }, userEmail)), /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: "4px 12px 8px",
+      borderBottom: "1px solid var(--line)",
+      marginBottom: 4
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11,
+      color: "var(--ink-3)",
+      margin: "2px 4px 6px"
+    }
+  }, "Apariencia"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 4
+    }
+  }, [["claro", "sun", "Claro"], ["oscuro", "moon", "Oscuro"], ["auto", "medio-sol", "Auto"]].map(([val, ic, lbl]) => /*#__PURE__*/React.createElement("button", {
+    key: val,
+    onClick: () => aplicarTema(val),
+    title: val === "auto" ? "Sigue el modo claro u oscuro del aparato" : lbl,
+    style: {
+      flex: 1,
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      gap: 3,
+      padding: "7px 2px",
+      background: tema === val ? "var(--accent-50)" : "transparent",
+      border: "1px solid " + (tema === val ? "var(--accent)" : "var(--line)"),
+      color: tema === val ? "var(--accent-700)" : "var(--ink-3)",
+      borderRadius: 8,
+      cursor: "pointer",
+      fontSize: 10.5,
+      fontWeight: 600,
+      fontFamily: "inherit"
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: ic,
+    size: 15
+  }), " ", lbl)))), /*#__PURE__*/React.createElement("button", {
     onClick: () => {
       setShowUserMenu(false);
       onSettings();
@@ -4397,13 +4506,6 @@ const DonutChart = ({
     fontWeight: "600"
   }, "TOTAL"));
 };
-
-// Las lucecitas del banner salen del 1 de diciembre al 6 de enero (Reyes).
-// Fuera de esas fechas no se dibujan.
-const esNavidad = () => {
-  const d = new Date();
-  return d.getMonth() === 11 || d.getMonth() === 0 && d.getDate() <= 6;
-};
 const Home = ({
   t,
   lang,
@@ -4840,8 +4942,8 @@ const Home = ({
     delay: 240
   })), overdueTasksList.length > 0 && /*#__PURE__*/React.createElement("div", {
     style: {
-      background: "#fff5f5",
-      border: "1px solid #fecaca",
+      background: "var(--t-bad)",
+      border: "1px solid var(--t-bad-line)",
       borderRadius: 12,
       padding: "12px 16px",
       marginBottom: 16,
@@ -4864,7 +4966,7 @@ const Home = ({
     style: {
       fontWeight: 700,
       fontSize: 13.5,
-      color: "#991b1b"
+      color: "var(--t-bad-ink)"
     }
   }, overdueTasksList.length, " ", lang === "en" ? "overdue task" + (overdueTasksList.length !== 1 ? "s" : "") : "tarea" + (overdueTasksList.length !== 1 ? "s" : "") + " vencida" + (overdueTasksList.length !== 1 ? "s" : "")), /*#__PURE__*/React.createElement(GoLink, {
     route: {
@@ -4874,8 +4976,8 @@ const Home = ({
     style: {
       marginLeft: "auto",
       fontSize: 11,
-      background: "#fef2f2",
-      borderColor: "#fecaca",
+      background: "var(--t-bad)",
+      borderColor: "var(--t-bad-line)",
       color: "#b91c1c"
     }
   }, lang === "en" ? "View all" : "Ver todas")), /*#__PURE__*/React.createElement("div", {
@@ -4891,9 +4993,9 @@ const Home = ({
       alignItems: "center",
       gap: 6,
       padding: "5px 10px",
-      background: "#fff",
+      background: "var(--bg-card)",
       borderRadius: 7,
-      border: "1px solid #fecaca",
+      border: "1px solid var(--t-bad-line)",
       fontSize: 12
     }
   }, /*#__PURE__*/React.createElement(Icon, {
@@ -6146,7 +6248,7 @@ const ImportModal = ({
     style: {
       marginTop: 14,
       padding: "12px 14px",
-      background: "#f0fdf4",
+      background: "var(--t-good)",
       border: "1px solid #bbf7d0",
       borderRadius: 8
     }
@@ -6676,7 +6778,7 @@ const PersonasList = ({
     style: {
       flex: 1,
       fontWeight: 600,
-      color: "#92400e"
+      color: "var(--t-amb-ink)"
     }
   }, lang === "es" ? "Mostrando solo contactos por revisar (sin teléfono/correo o con datos con problemas)" : "Showing only contacts to review (missing or problematic contact info)"), /*#__PURE__*/React.createElement("button", {
     className: "btn btn-sm",
@@ -7055,7 +7157,7 @@ const PersonasList = ({
   }), " ", lang === "es" ? "Inactivar" : "Deactivate"), !showBulkTagInput ? /*#__PURE__*/React.createElement("button", {
     className: "btn btn-sm",
     style: {
-      color: "#fde68a",
+      color: "var(--t-amb-line)",
       borderColor: "rgba(253,230,138,0.4)",
       background: "transparent"
     },
@@ -9213,13 +9315,13 @@ const PersonProfile = ({
   };
   const alertColors = {
     error: {
-      bg: "#fff5f5",
-      border: "#fecaca",
+      bg: "var(--t-bad)",
+      border: "var(--t-bad-line)",
       text: "#dc2626"
     },
     warn: {
-      bg: "#fffbeb",
-      border: "#fde68a",
+      bg: "var(--t-amb)",
+      border: "var(--t-amb-line)",
       text: "#b45309"
     },
     info: {
@@ -9228,7 +9330,7 @@ const PersonProfile = ({
       text: "#0369a1"
     },
     good: {
-      bg: "#f0fdf4",
+      bg: "var(--t-good)",
       border: "#bbf7d0",
       text: "#166534"
     }
@@ -9421,12 +9523,12 @@ const PersonProfile = ({
     className: "btn",
     style: p.emailStatus === "bad" ? {
       color: "var(--bad)",
-      borderColor: "#fecaca",
-      background: "#fff5f5"
+      borderColor: "var(--t-bad-line)",
+      background: "var(--t-bad)"
     } : p.emailStatus === "ok" ? {
       color: "var(--good)",
       borderColor: "#bbf7d0",
-      background: "#f0fdf4"
+      background: "var(--t-good)"
     } : {},
     onClick: () => p.email && (window.location.href = "mailto:" + p.email)
   }, /*#__PURE__*/React.createElement(Icon, {
@@ -9468,12 +9570,12 @@ const PersonProfile = ({
     className: "btn",
     style: p.phoneStatus === "bad" ? {
       color: "var(--bad)",
-      borderColor: "#fecaca",
-      background: "#fff5f5"
+      borderColor: "var(--t-bad-line)",
+      background: "var(--t-bad)"
     } : p.phoneStatus === "ok" ? {
       color: "var(--good)",
       borderColor: "#bbf7d0",
-      background: "#f0fdf4"
+      background: "var(--t-good)"
     } : {},
     onClick: () => p.phone && setShowCallMenu(v => !v)
   }, /*#__PURE__*/React.createElement(Icon, {
@@ -9578,7 +9680,7 @@ const PersonProfile = ({
         padding: "0 10px",
         color: "#25D366",
         borderColor: "#25D36640",
-        background: "#f0fdf4",
+        background: "var(--t-good)",
         display: "inline-flex",
         alignItems: "center",
         justifyContent: "center"
@@ -9600,7 +9702,7 @@ const PersonProfile = ({
       padding: "9px 12px",
       color: "#2D8CFF",
       borderColor: "#2D8CFF30",
-      background: "#eff6ff"
+      background: "var(--t-info)"
     },
     onClick: () => {
       window.open(p.zoom || "https://zoom.us/", "_blank");
@@ -9646,7 +9748,7 @@ const PersonProfile = ({
       padding: "0 10px",
       color: "#25D366",
       borderColor: "#25D36640",
-      background: "#f0fdf4",
+      background: "var(--t-good)",
       display: "inline-flex",
       alignItems: "center",
       justifyContent: "center"
@@ -15654,8 +15756,8 @@ const TasksTab = ({
       padding: "10px 12px",
       marginBottom: 8,
       borderRadius: 8,
-      background: "#fff7ed",
-      border: "1px solid #fed7aa"
+      background: "var(--t-warn)",
+      border: "1px solid var(--t-warn-line)"
     }
   }, /*#__PURE__*/React.createElement("input", {
     type: "checkbox",
@@ -16022,7 +16124,7 @@ const BatchTaskModal = ({
     style: {
       borderRadius: 8,
       border: "1px solid #bbf7d0",
-      background: "#f0fdf4",
+      background: "var(--t-good)",
       overflow: "hidden"
     }
   }, /*#__PURE__*/React.createElement("div", {
@@ -16796,7 +16898,7 @@ const GlobalTasksView = ({
         padding: "4px 10px",
         borderRadius: 14,
         border: "1.5px solid " + (on ? "#f59e0b" : "var(--line)"),
-        background: on ? "#fffbeb" : "var(--bg)",
+        background: on ? "var(--t-amb)" : "var(--bg)",
         color: on ? "#b45309" : "var(--ink-3)"
       }
     }, on ? "✓ " : "", dt.label);
@@ -16811,7 +16913,7 @@ const GlobalTasksView = ({
       marginBottom: 14,
       padding: "8px 14px",
       borderRadius: 8,
-      background: dataTasks.length ? "#eff6ff" : "var(--bg-soft)",
+      background: dataTasks.length ? "var(--t-info)" : "var(--bg-soft)",
       border: "1px solid " + (dataTasks.length ? "#bfdbfe" : "var(--line)"),
       fontSize: 12.5,
       color: dataTasks.length ? "#1d4ed8" : "var(--ink-3)",
@@ -16840,7 +16942,7 @@ const GlobalTasksView = ({
         padding: "12px 16px",
         borderBottom: "1px solid var(--line)",
         opacity: task.done ? 0.55 : 1,
-        background: task._isData ? "#eff6ff" : task._isDup ? "#fff7ed" : overdue ? "rgba(239,68,68,.04)" : undefined
+        background: task._isData ? "var(--t-info)" : task._isDup ? "var(--t-warn)" : overdue ? "rgba(239,68,68,.04)" : undefined
       }
     }, task._isDup ? /*#__PURE__*/React.createElement("span", {
       style: {
@@ -17344,7 +17446,7 @@ const PipelineView = ({
       style: {
         background: isOverdue ? "#fff8f8" : "var(--bg)",
         borderRadius: 12,
-        border: "1px solid " + (isOverdue ? "#fecaca" : "var(--line)"),
+        border: "1px solid " + (isOverdue ? "var(--t-bad-line)" : "var(--line)"),
         borderLeft: "4px solid " + (stage ? stage.color : "var(--line)"),
         padding: "13px 14px 11px",
         display: "flex",
@@ -17647,7 +17749,7 @@ const PipelineView = ({
       style: {
         background: "var(--bg)",
         borderRadius: 12,
-        border: "1px solid #fde68a",
+        border: "1px solid var(--t-amb-line)",
         borderLeft: "4px solid #f59e0b",
         padding: "13px 14px 11px",
         display: "flex",
@@ -17702,7 +17804,7 @@ const PipelineView = ({
         fontFamily: "var(--font-mono)",
         fontSize: 10,
         color: "#f59e0b",
-        background: "#fffbeb",
+        background: "var(--t-amb)",
         padding: "1px 5px",
         borderRadius: 4,
         flexShrink: 0,
@@ -17724,7 +17826,7 @@ const PipelineView = ({
       style: {
         fontSize: 11.5,
         fontWeight: 600,
-        color: "#92400e",
+        color: "var(--t-amb-ink)",
         background: "#fef3c7",
         padding: "2px 8px",
         borderRadius: 5,
@@ -17993,11 +18095,11 @@ const PipelineView = ({
     style: {
       marginBottom: 12,
       padding: "10px 14px",
-      background: "#fffbeb",
-      border: "1px solid #fde68a",
+      background: "var(--t-amb)",
+      border: "1px solid var(--t-amb-line)",
       borderRadius: 10,
       fontSize: 12.5,
-      color: "#92400e",
+      color: "var(--t-amb-ink)",
       fontWeight: 500
     }
   }, /*#__PURE__*/React.createElement(Icon, {
@@ -18081,7 +18183,7 @@ window.PROJECT_STATUSES = [{
   id: "activo",
   label: "En curso",
   color: "#059669",
-  bg: "#f0fdf4"
+  bg: "var(--t-good)"
 }, {
   id: "completado",
   label: "Completado",
@@ -18658,12 +18760,12 @@ window.CALL_STATES = [{
   id: "si",
   label: "Sí va",
   color: "#059669",
-  bg: "#f0fdf4"
+  bg: "var(--t-good)"
 }, {
   id: "nocontesto",
   label: "No contestó",
   color: "#d97706",
-  bg: "#fffbeb"
+  bg: "var(--t-amb)"
 }, {
   id: "nova",
   label: "No va",
@@ -19586,7 +19688,7 @@ const CallListView = ({
         borderRadius: 8,
         fontSize: 11.5,
         fontWeight: 700,
-        background: "#fff",
+        background: "var(--bg-card)",
         color: st.color,
         border: "1px solid " + st.color + "55"
       }
@@ -21064,12 +21166,12 @@ const AttachmentsTab = ({
     className: "section-body"
   }, storageWarning && /*#__PURE__*/React.createElement("div", {
     style: {
-      background: "#fff7ed",
-      border: "1px solid #fed7aa",
+      background: "var(--t-warn)",
+      border: "1px solid var(--t-warn-line)",
       borderRadius: 8,
       padding: "8px 12px",
       fontSize: 12,
-      color: "#c2410c",
+      color: "var(--t-warn-ink)",
       marginBottom: 12
     }
   }, /*#__PURE__*/React.createElement(Icon, {
@@ -21422,8 +21524,8 @@ const AudiencePreview = ({
       padding: "7px 10px",
       borderRadius: 8,
       marginBottom: 10,
-      background: "#fff5f5",
-      border: "1px solid #fecaca",
+      background: "var(--t-bad)",
+      border: "1px solid var(--t-bad-line)",
       fontSize: 12,
       color: "var(--bad)"
     }
@@ -21453,8 +21555,8 @@ const AudiencePreview = ({
       gap: 9,
       padding: "6px 10px",
       borderRadius: 8,
-      background: p.email ? "var(--bg-soft)" : "#fff5f5",
-      border: "1px solid " + (p.email ? "var(--line)" : "#fecaca")
+      background: p.email ? "var(--bg-soft)" : "var(--t-bad)",
+      border: "1px solid " + (p.email ? "var(--line)" : "var(--t-bad-line)")
     }
   }, /*#__PURE__*/React.createElement("div", {
     className: "av-circle",
@@ -21826,8 +21928,8 @@ const NewCampaignForm = ({
       padding: "10px 14px",
       borderRadius: 8,
       marginBottom: 14,
-      background: "#fff5f5",
-      border: "1px solid #fecaca",
+      background: "var(--t-bad)",
+      border: "1px solid var(--t-bad-line)",
       fontSize: 12.5,
       color: "var(--bad)"
     }
@@ -21843,8 +21945,8 @@ const NewCampaignForm = ({
       padding: "10px 14px",
       borderRadius: 8,
       marginBottom: 14,
-      background: "#fff5f5",
-      border: "1px solid #fecaca",
+      background: "var(--t-bad)",
+      border: "1px solid var(--t-bad-line)",
       fontSize: 12.5,
       color: "var(--bad)"
     }
@@ -21856,7 +21958,7 @@ const NewCampaignForm = ({
       padding: "10px 14px",
       borderRadius: 8,
       marginBottom: 14,
-      background: "#f0fdf4",
+      background: "var(--t-good)",
       border: "1px solid #bbf7d0",
       fontSize: 13,
       color: "#166534",
@@ -22911,12 +23013,12 @@ const NewGoalForm = ({
     }
   }, error && /*#__PURE__*/React.createElement("div", {
     style: {
-      background: "#fff5f5",
-      border: "1px solid #fecaca",
+      background: "var(--t-bad)",
+      border: "1px solid var(--t-bad-line)",
       borderRadius: 8,
       padding: "10px 14px",
       fontSize: 13,
-      color: "#991b1b"
+      color: "var(--t-bad-ink)"
     }
   }, error), step === 0 && /*#__PURE__*/React.createElement("div", {
     style: {
@@ -23212,7 +23314,7 @@ const GoalCard = ({
       gap: 4,
       padding: "2px 8px",
       borderRadius: 12,
-      background: "#f0fdf4",
+      background: "var(--t-good)",
       border: "1px solid #bbf7d0",
       fontSize: 11,
       fontWeight: 700,
@@ -23387,12 +23489,12 @@ const GoalsView = ({
     label: "Completadas",
     value: stats.completed,
     color: "var(--good)",
-    bg: "#f0fdf4"
+    bg: "var(--t-good)"
   }, {
     label: "Vencidas",
     value: stats.overdue,
     color: stats.overdue > 0 ? "var(--bad)" : "var(--ink-4)",
-    bg: stats.overdue > 0 ? "#fff5f5" : "var(--bg-soft)"
+    bg: stats.overdue > 0 ? "var(--t-bad)" : "var(--bg-soft)"
   }].map(s => /*#__PURE__*/React.createElement("div", {
     key: s.label,
     style: {
@@ -24642,7 +24744,7 @@ const SettingsModal = ({
     className: "modal-body"
   }, tab === "airtable" && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
-      background: "#f0fdf4",
+      background: "var(--t-good)",
       border: "1px solid #bbf7d0",
       borderRadius: 8,
       padding: "12px 16px",
@@ -24694,9 +24796,9 @@ const SettingsModal = ({
       padding: "10px 14px",
       borderRadius: 8,
       fontSize: 12.5,
-      background: syncStatus.startsWith("âœ“") ? "#f0fdf4" : "#fff5f5",
-      color: syncStatus.startsWith("âœ“") ? "#166534" : "#991b1b",
-      border: "1px solid " + (syncStatus.startsWith("âœ“") ? "#bbf7d0" : "#fecaca")
+      background: syncStatus.startsWith("âœ“") ? "var(--t-good)" : "var(--t-bad)",
+      color: syncStatus.startsWith("âœ“") ? "#166534" : "var(--t-bad-ink)",
+      border: "1px solid " + (syncStatus.startsWith("âœ“") ? "#bbf7d0" : "var(--t-bad-line)")
     }
   }, syncStatus), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -25038,13 +25140,13 @@ const SettingsModal = ({
     }
   }, lang === "es" ? "Importar / Restaurar" : "Import / Restore"), /*#__PURE__*/React.createElement("div", {
     style: {
-      background: "#fff5f5",
-      border: "1px solid #fecaca",
+      background: "var(--t-bad)",
+      border: "1px solid var(--t-bad-line)",
       borderRadius: 8,
       padding: "10px 14px",
       marginBottom: 10,
       fontSize: 12,
-      color: "#991b1b"
+      color: "var(--t-bad-ink)"
     }
   }, "\xE2\u0161\xA0 ", lang === "es" ? "Esto reemplazarÃ¡ TODOS los datos actuales." : "This will replace ALL current data."), /*#__PURE__*/React.createElement("label", {
     className: "btn",
@@ -25069,9 +25171,9 @@ const SettingsModal = ({
       padding: "10px 14px",
       borderRadius: 8,
       fontSize: 12.5,
-      background: backupMsg.type === "ok" ? "#f0fdf4" : "#fff5f5",
-      color: backupMsg.type === "ok" ? "#166534" : "#991b1b",
-      border: "1px solid " + (backupMsg.type === "ok" ? "#bbf7d0" : "#fecaca")
+      background: backupMsg.type === "ok" ? "var(--t-good)" : "var(--t-bad)",
+      color: backupMsg.type === "ok" ? "#166534" : "var(--t-bad-ink)",
+      border: "1px solid " + (backupMsg.type === "ok" ? "#bbf7d0" : "var(--t-bad-line)")
     }
   }, backupMsg.text))), /*#__PURE__*/React.createElement("div", {
     className: "modal-foot"
@@ -25268,10 +25370,10 @@ const RemindersModal = ({
       alignItems: "center",
       gap: 8,
       padding: "7px 10px",
-      background: "#fff5f5",
+      background: "var(--t-bad)",
       borderRadius: 7,
       marginBottom: 4,
-      border: "1px solid #fecaca"
+      border: "1px solid var(--t-bad-line)"
     }
   }, /*#__PURE__*/React.createElement(Icon, {
     name: "check",
@@ -28484,7 +28586,7 @@ const App = () => {
       bottom: 16,
       left: "50%",
       transform: "translateX(-50%)",
-      background: atSyncMsg.type === "ok" ? "#166534" : atSyncMsg.type === "warn" ? "#92400e" : "#991b1b",
+      background: atSyncMsg.type === "ok" ? "#166534" : atSyncMsg.type === "warn" ? "var(--t-amb-ink)" : "var(--t-bad-ink)",
       color: "#fff",
       padding: "8px 18px",
       borderRadius: 20,
