@@ -3628,122 +3628,152 @@ const ACCESOS = [{
     u: "https://drive.google.com/drive/folders/1i3A8bWsdNPDx9F9fJcJwQGmrLNeoZ1vE?usp=drive_link"
   }]
 }];
+
+// ─── Enlaces ───────────────────────────────────────────────────────────────
+// Dos pantallas: primero las carpetas, y al tocar una se entra a ella y se ven
+// todos sus enlaces. Nada de esto habla de proyectos: aquí solo hay enlaces.
+const ORDEN_ARRIBA = ["narnia", "live like that", "flywheel"];
 const AccesosView = ({
   lang,
   data,
-  go
+  go,
+  onUpdateProject
 }) => {
   const es = lang !== "en";
+  const [dentro, setDentro] = React.useState(null); // key de la carpeta abierta
   const [q, setQ] = React.useState("");
-  // Carpetas cerradas al entrar: se abre una a la vez para que no abrume.
-  const [abierta, setAbierta] = React.useState(null);
+  const [editando, setEditando] = React.useState(null); // id del enlace en edición, o "nuevo"
+  const [bor, setBor] = React.useState({
+    label: "",
+    url: "",
+    note: "",
+    imp: false
+  });
+  const [copiado, setCopiado] = React.useState("");
   const needle = q.trim().toLowerCase();
-  const buscando = needle.length > 0;
-  const hit = (...partes) => !needle || partes.filter(Boolean).join(" ").toLowerCase().includes(needle);
+  const hit = (...p) => !needle || p.filter(Boolean).join(" ").toLowerCase().includes(needle);
   const emojiDe = url => typeof linkKind === "function" ? linkKind(url).emoji : "🔗";
 
-  // ─── Armar las carpetas ───
-  // Primero las películas en las que se está trabajando, luego el resto de
-  // proyectos, y al final las carpetas fijas de sistemas y Drive.
-  const ARRIBA = ["narnia", "live like that"];
-  const peso = nombre => {
-    const n = (nombre || "").toLowerCase();
-    const i = ARRIBA.findIndex(x => n.indexOf(x) === 0 || n.indexOf(x) > -1);
-    return i < 0 ? 9 : i;
-  };
-  const deProyectos = (data && data.projects || []).filter(p => (p.links || []).length > 0).map(p => {
-    const pt = typeof getProjType === "function" ? getProjType(p.type) : {
-      color: "#4f46e5",
-      emoji: "📁",
-      label: ""
-    };
-    return {
-      key: p.id,
-      nombre: p.name,
-      emoji: pt.emoji || "📁",
-      color: pt.color,
-      prId: p.id,
-      enCurso: peso(p.name) < 9,
-      links: [...(p.links || [])].sort((a, b) => (b.imp ? 1 : 0) - (a.imp ? 1 : 0)).map(l => ({
-        ...l,
-        ic: emojiDe(l.url)
-      }))
-    };
-  }).sort((a, b) => peso(a.nombre) - peso(b.nombre) || b.links.length - a.links.length);
-
-  // Las carpetas fijas no repiten lo que ya esta en un proyecto: si el enlace
-  // ya aparece arriba, aqui se omite para no verlo dos veces.
-  // El mismo documento puede venir con /edit, con ?gid= o sin nada: se compara
-  // por el id del archivo de Google, no por la direccion entera.
+  // Para comparar dos direcciones del mismo archivo de Google.
   const claveUrl = u => {
     const s = (u || "").split("#")[0].split("?")[0].replace(/\/$/, "");
     const m = s.match(/\/d\/([A-Za-z0-9_-]{15,})/);
     return m ? "gdoc:" + m[1] : s.replace(/\/edit$/, "");
   };
-  const yaEnProyectos = new Set();
-  deProyectos.forEach(c => c.links.forEach(l => yaEnProyectos.add(claveUrl(l.url))));
-  const fijas = ACCESOS.map(sec => ({
-    key: "fijo-" + sec.grupo,
-    nombre: sec.grupo,
-    emoji: sec.items[0] && sec.items[0].ic ? sec.items[0].ic : "🔗",
-    color: sec.color,
-    links: sec.items.filter(it => !yaEnProyectos.has(claveUrl(it.u))).map(it => ({
+
+  // ─── Las carpetas ───
+  const posicion = nombre => {
+    const n = (nombre || "").toLowerCase();
+    const i = ORDEN_ARRIBA.findIndex(x => n.indexOf(x) > -1);
+    return i < 0 ? 99 : i;
+  };
+  const base = (data && data.projects || []).filter(p => (p.links || []).length > 0).map(p => {
+    const pt = typeof getProjType === "function" ? getProjType(p.type) : {
+      color: "#4f46e5",
+      emoji: "📁"
+    };
+    return {
+      key: p.id,
+      prId: p.id,
+      nombre: p.name,
+      emoji: pt.emoji || "📁",
+      color: pt.color,
+      editable: true,
+      links: [...(p.links || [])].sort((a, b) => (b.imp ? 1 : 0) - (a.imp ? 1 : 0))
+    };
+  });
+  const yaEstan = new Set();
+  base.forEach(c => c.links.forEach(l => yaEstan.add(claveUrl(l.url))));
+  ACCESOS.forEach(sec => {
+    const items = sec.items.filter(it => !yaEstan.has(claveUrl(it.u))).map(it => ({
       id: it.tt,
       label: it.tt,
       note: it.ds,
-      url: it.u,
-      ic: it.ic
-    }))
-  })).filter(c => c.links.length > 0);
-
-  // Si una carpeta fija se llama igual que un proyecto (Flywheel), lo que le
-  // quede se mete dentro del proyecto en vez de salir dos veces con el mismo nombre.
-  const sueltas = [];
-  fijas.forEach(f => {
-    const mismo = deProyectos.find(c => c.nombre.trim().toLowerCase() === f.nombre.trim().toLowerCase());
-    if (mismo) mismo.links = [...mismo.links, ...f.links];else sueltas.push(f);
+      url: it.u
+    }));
+    if (!items.length) return;
+    const mismo = base.find(c => c.nombre.trim().toLowerCase() === sec.grupo.trim().toLowerCase());
+    if (mismo) {
+      mismo.links = [...mismo.links, ...items];
+      return;
+    }
+    base.push({
+      key: "fijo-" + sec.grupo,
+      nombre: sec.grupo,
+      emoji: sec.items[0] && sec.items[0].ic || "🔗",
+      color: sec.color,
+      editable: false,
+      links: items
+    });
   });
-  const carpetas = [...deProyectos, ...sueltas];
-  const totalEnlaces = carpetas.reduce((n, c) => n + c.links.length, 0);
+  const carpetas = base.sort((a, b) => posicion(a.nombre) - posicion(b.nombre) || b.links.length - a.links.length);
+  const total = carpetas.reduce((n, c) => n + c.links.length, 0);
+  const actual = carpetas.find(c => c.key === dentro) || null;
 
-  // ─── Piezas ───
-  const Tarjeta = ({
-    ic,
-    tt,
-    ds,
-    u,
-    color,
-    destacado
-  }) => /*#__PURE__*/React.createElement("a", {
-    href: u,
+  // ─── Guardar ───
+  const guardar = (carpeta, links) => {
+    if (!carpeta.editable || typeof onUpdateProject !== "function") return;
+    onUpdateProject(carpeta.prId, {
+      links
+    });
+  };
+  const limpiar = () => {
+    setEditando(null);
+    setBor({
+      label: "",
+      url: "",
+      note: "",
+      imp: false
+    });
+  };
+  const normal = u => {
+    const s = (u || "").trim();
+    return !s ? "" : /^https?:\/\//i.test(s) ? s : "https://" + s.replace(/^\/+/, "");
+  };
+  const copiar = l => {
+    try {
+      navigator.clipboard.writeText(l.url);
+      setCopiado(l.id);
+      setTimeout(() => setCopiado(""), 1400);
+    } catch (e) {}
+  };
+
+  // ─── Una tarjeta de enlace: todo el bloque se toca y abre ───
+  const Enlace = ({
+    l,
+    carpeta
+  }) => /*#__PURE__*/React.createElement("div", {
+    style: {
+      border: "1px solid var(--line)",
+      borderRadius: 14,
+      background: "var(--bg)",
+      overflow: "hidden"
+    }
+  }, /*#__PURE__*/React.createElement("a", {
+    href: l.url,
     target: "_blank",
     rel: "noopener noreferrer",
-    title: u,
+    title: l.url,
     style: {
       display: "flex",
-      gap: 12,
-      alignItems: "flex-start",
+      gap: 13,
+      alignItems: "center",
+      padding: "15px 15px",
       textDecoration: "none",
-      background: "var(--bg)",
-      border: "1px solid " + (destacado ? color + "55" : "var(--line)"),
-      borderRadius: 14,
-      padding: "13px 14px",
-      color: "var(--ink)",
-      minHeight: 62,
-      boxShadow: destacado ? "0 2px 10px " + color + "1f" : "0 1px 2px rgba(0,0,0,.04)"
+      color: "var(--ink)"
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: {
-      width: 40,
-      height: 40,
-      borderRadius: 12,
+      width: 44,
+      height: 44,
+      borderRadius: 13,
       flex: "none",
       display: "grid",
       placeItems: "center",
-      fontSize: 19,
-      background: color + "1a"
+      fontSize: 21,
+      background: carpeta.color + "1a"
     }
-  }, ic), /*#__PURE__*/React.createElement("span", {
+  }, emojiDe(l.url)), /*#__PURE__*/React.createElement("span", {
     style: {
       minWidth: 0,
       flex: 1
@@ -3752,10 +3782,14 @@ const AccesosView = ({
     style: {
       display: "block",
       fontWeight: 700,
-      fontSize: 14.5,
+      fontSize: 16,
       lineHeight: 1.3
     }
-  }, tt), ds && /*#__PURE__*/React.createElement("span", {
+  }, l.imp && /*#__PURE__*/React.createElement("span", {
+    style: {
+      marginRight: 5
+    }
+  }, "\u2B50"), l.label), l.note && /*#__PURE__*/React.createElement("span", {
     className: "muted",
     style: {
       display: "block",
@@ -3763,136 +3797,287 @@ const AccesosView = ({
       marginTop: 3,
       lineHeight: 1.4
     }
-  }, ds)), /*#__PURE__*/React.createElement("span", {
+  }, l.note), /*#__PURE__*/React.createElement("span", {
+    className: "muted",
+    style: {
+      display: "block",
+      fontSize: 11.5,
+      marginTop: 3,
+      color: "var(--ink-3)",
+      overflow: "hidden",
+      textOverflow: "ellipsis",
+      whiteSpace: "nowrap"
+    }
+  }, (() => {
+    try {
+      return new URL(l.url).hostname.replace(/^www\./, "");
+    } catch (e) {
+      return l.url;
+    }
+  })())), /*#__PURE__*/React.createElement("span", {
     style: {
       color: "var(--ink-3)",
       flex: "none",
-      alignSelf: "center",
-      fontSize: 15
+      fontSize: 17
     }
-  }, "\u2197"));
-  const Rejilla = ({
-    children
+  }, "\u2197")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 6,
+      padding: "0 12px 11px",
+      flexWrap: "wrap"
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-sm btn-ghost",
+    style: {
+      fontSize: 11.5
+    },
+    onClick: () => copiar(l)
+  }, copiado === l.id ? es ? "✓ copiado" : "✓ copied" : es ? "Copiar" : "Copy"), carpeta.editable && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-sm btn-ghost",
+    style: {
+      fontSize: 11.5
+    },
+    onClick: () => guardar(carpeta, carpeta.links.map(x => x.id === l.id ? {
+      ...x,
+      imp: !x.imp
+    } : x))
+  }, l.imp ? es ? "Quitar ⭐" : "Unstar" : es ? "Marcar ⭐" : "Star"), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-sm btn-ghost",
+    style: {
+      fontSize: 11.5
+    },
+    onClick: () => {
+      setEditando(l.id);
+      setBor({
+        label: l.label || "",
+        url: l.url || "",
+        note: l.note || "",
+        imp: !!l.imp
+      });
+    }
+  }, es ? "Editar" : "Edit"), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-sm btn-ghost",
+    style: {
+      fontSize: 11.5,
+      color: "var(--danger, #b91c1c)"
+    },
+    onClick: () => {
+      if (window.confirm(es ? "¿Quitar «" + l.label + "» de esta carpeta?" : "Remove this link?")) guardar(carpeta, carpeta.links.filter(x => x.id !== l.id));
+    }
+  }, es ? "Borrar" : "Remove"))));
+  const Formulario = ({
+    carpeta
   }) => /*#__PURE__*/React.createElement("div", {
     style: {
-      display: "grid",
-      gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
-      gap: 11
+      border: "1px solid var(--line)",
+      borderRadius: 14,
+      background: "var(--bg-soft)",
+      padding: 14,
+      marginBottom: 12
     }
-  }, children);
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "field",
+    style: {
+      margin: "0 0 9px"
+    }
+  }, /*#__PURE__*/React.createElement("label", {
+    style: {
+      fontSize: 11
+    }
+  }, es ? "Nombre del enlace" : "Label"), /*#__PURE__*/React.createElement("input", {
+    value: bor.label,
+    onChange: e => setBor({
+      ...bor,
+      label: e.target.value
+    }),
+    placeholder: es ? "Ej.: Registros unificados" : "Label",
+    style: {
+      width: "100%"
+    }
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "field",
+    style: {
+      margin: "0 0 9px"
+    }
+  }, /*#__PURE__*/React.createElement("label", {
+    style: {
+      fontSize: 11
+    }
+  }, es ? "Dirección" : "URL"), /*#__PURE__*/React.createElement("input", {
+    value: bor.url,
+    onChange: e => setBor({
+      ...bor,
+      url: e.target.value
+    }),
+    placeholder: "https://\u2026",
+    style: {
+      width: "100%"
+    }
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "field",
+    style: {
+      margin: "0 0 9px"
+    }
+  }, /*#__PURE__*/React.createElement("label", {
+    style: {
+      fontSize: 11
+    }
+  }, es ? "Nota (opcional)" : "Note"), /*#__PURE__*/React.createElement("input", {
+    value: bor.note,
+    onChange: e => setBor({
+      ...bor,
+      note: e.target.value
+    }),
+    placeholder: es ? "Para qué sirve" : "What it is for",
+    style: {
+      width: "100%"
+    }
+  })), /*#__PURE__*/React.createElement("label", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 7,
+      fontSize: 13,
+      marginBottom: 11,
+      cursor: "pointer"
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "checkbox",
+    checked: bor.imp,
+    onChange: e => setBor({
+      ...bor,
+      imp: e.target.checked
+    })
+  }), es ? "Marcarlo con ⭐ (sale primero)" : "Star it"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-primary btn-sm",
+    disabled: !bor.label.trim() || !bor.url.trim(),
+    onClick: () => {
+      const u = normal(bor.url);
+      const next = editando === "nuevo" ? [...carpeta.links, {
+        id: "lk" + Date.now(),
+        label: bor.label.trim(),
+        url: u,
+        note: bor.note.trim(),
+        imp: bor.imp
+      }] : carpeta.links.map(x => x.id === editando ? {
+        ...x,
+        label: bor.label.trim(),
+        url: u,
+        note: bor.note.trim(),
+        imp: bor.imp
+      } : x);
+      guardar(carpeta, next);
+      limpiar();
+    }
+  }, es ? "Guardar" : "Save"), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-sm btn-ghost",
+    onClick: limpiar
+  }, es ? "Cancelar" : "Cancel")));
 
-  // Fila de carpeta: se toca entera y se despliega lo que tiene dentro.
-  const Carpeta = ({
-    c
-  }) => {
-    const open = abierta === c.key;
-    const nImp = c.links.filter(l => l.imp).length;
+  // ─── Pantalla 2: dentro de una carpeta ───
+  if (actual) {
     return /*#__PURE__*/React.createElement("div", {
       style: {
-        border: "1px solid " + (open ? c.color + "55" : "var(--line)"),
-        borderRadius: 14,
-        marginBottom: 10,
-        background: "var(--bg)",
-        overflow: "hidden",
-        boxShadow: open ? "0 2px 12px " + c.color + "1f" : "none"
+        maxWidth: 760,
+        margin: "0 auto"
       }
     }, /*#__PURE__*/React.createElement("button", {
-      onClick: () => setAbierta(open ? null : c.key),
+      className: "btn btn-sm btn-ghost",
+      onClick: () => {
+        setDentro(null);
+        limpiar();
+      },
       style: {
-        width: "100%",
+        marginBottom: 12,
+        fontSize: 13
+      }
+    }, "\u2190 ", es ? "Todas las carpetas" : "All folders"), /*#__PURE__*/React.createElement("div", {
+      style: {
         display: "flex",
         alignItems: "center",
-        gap: 12,
-        padding: "13px 14px",
-        background: open ? c.color + "0f" : "transparent",
-        border: 0,
-        cursor: "pointer",
-        textAlign: "left",
-        font: "inherit",
-        color: "var(--ink)"
+        gap: 13,
+        marginBottom: 16
       }
     }, /*#__PURE__*/React.createElement("span", {
       style: {
-        width: 40,
-        height: 40,
-        borderRadius: 12,
+        width: 52,
+        height: 52,
+        borderRadius: 15,
         flex: "none",
         display: "grid",
         placeItems: "center",
-        fontSize: 20,
-        background: c.color + "1a"
+        fontSize: 26,
+        background: actual.color + "1a"
       }
-    }, open ? "📂" : c.emoji), /*#__PURE__*/React.createElement("span", {
+    }, "\uD83D\uDCC2"), /*#__PURE__*/React.createElement("div", {
       style: {
-        minWidth: 0,
-        flex: 1
+        minWidth: 0
       }
-    }, /*#__PURE__*/React.createElement("span", {
+    }, /*#__PURE__*/React.createElement("h1", {
+      className: "page-title",
       style: {
-        display: "block",
-        fontWeight: 700,
-        fontSize: 15,
-        lineHeight: 1.3
+        margin: 0,
+        fontSize: 22
       }
-    }, c.nombre, c.enCurso && /*#__PURE__*/React.createElement("span", {
+    }, actual.nombre), /*#__PURE__*/React.createElement("p", {
+      className: "page-sub",
       style: {
-        marginLeft: 8,
-        fontSize: 10.5,
-        fontWeight: 700,
-        letterSpacing: ".04em",
-        textTransform: "uppercase",
-        color: c.color,
-        background: c.color + "1f",
-        borderRadius: 999,
-        padding: "2px 7px",
-        verticalAlign: "middle"
+        margin: "2px 0 0"
       }
-    }, es ? "en curso" : "active")), /*#__PURE__*/React.createElement("span", {
-      className: "muted",
-      style: {
-        display: "block",
-        fontSize: 12.5,
-        marginTop: 2
-      }
-    }, c.links.length, " ", es ? c.links.length === 1 ? "enlace" : "enlaces" : "links", nImp > 0 && " · " + nImp + " ⭐")), /*#__PURE__*/React.createElement("span", {
-      style: {
-        color: "var(--ink-3)",
-        flex: "none",
-        fontSize: 13,
-        transform: open ? "rotate(90deg)" : "none",
-        transition: "transform .15s"
-      }
-    }, "\u25B6")), open && /*#__PURE__*/React.createElement("div", {
-      style: {
-        padding: "4px 14px 14px"
-      }
-    }, /*#__PURE__*/React.createElement(Rejilla, null, c.links.map(l => /*#__PURE__*/React.createElement(Tarjeta, {
-      key: l.id,
-      ic: l.ic,
-      tt: (l.imp ? "⭐ " : "") + l.label,
-      ds: l.note,
-      u: l.url,
-      color: c.color,
-      destacado: !!l.imp
-    }))), c.prId && /*#__PURE__*/React.createElement("div", {
-      style: {
-        marginTop: 11
-      }
-    }, /*#__PURE__*/React.createElement(GoLink, {
-      route: {
-        name: "project",
-        id: c.prId
+    }, actual.links.length, " ", es ? actual.links.length === 1 ? "enlace" : "enlaces" : "links"))), actual.editable && editando !== "nuevo" && !editando && /*#__PURE__*/React.createElement("button", {
+      className: "btn btn-sm",
+      onClick: () => {
+        setEditando("nuevo");
+        setBor({
+          label: "",
+          url: "",
+          note: "",
+          imp: false
+        });
       },
-      className: "btn btn-sm btn-ghost",
       style: {
-        fontSize: 11.5
+        marginBottom: 12
       }
-    }, es ? "Abrir el proyecto →" : "Open project →"))));
-  };
+    }, /*#__PURE__*/React.createElement(Icon, {
+      name: "plus"
+    }), " ", es ? "Agregar un enlace" : "Add a link"), editando && /*#__PURE__*/React.createElement(Formulario, {
+      carpeta: actual
+    }), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "grid",
+        gap: 11
+      }
+    }, actual.links.map(l => /*#__PURE__*/React.createElement(Enlace, {
+      key: l.id,
+      l: l,
+      carpeta: actual
+    }))), actual.links.length === 0 && /*#__PURE__*/React.createElement("div", {
+      className: "empty",
+      style: {
+        padding: "40px 0"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 28,
+        marginBottom: 8
+      }
+    }, "\uD83D\uDCED"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 13.5,
+        color: "var(--ink-3)"
+      }
+    }, es ? "Esta carpeta está vacía." : "This folder is empty.")));
+  }
 
-  // ─── Buscando: lista plana, sin carpetas ───
+  // ─── Pantalla 1: las carpetas ───
   const encontrados = [];
-  if (buscando) carpetas.forEach(c => c.links.forEach(l => {
+  if (needle) carpetas.forEach(c => c.links.forEach(l => {
     if (hit(l.label, l.note, l.url, c.nombre)) encontrados.push({
       ...l,
       _c: c
@@ -3900,7 +4085,7 @@ const AccesosView = ({
   }));
   return /*#__PURE__*/React.createElement("div", {
     style: {
-      maxWidth: 980,
+      maxWidth: 900,
       margin: "0 auto"
     }
   }, /*#__PURE__*/React.createElement("div", {
@@ -3912,7 +4097,7 @@ const AccesosView = ({
     className: "page-title"
   }, es ? "Enlaces" : "Links"), /*#__PURE__*/React.createElement("p", {
     className: "page-sub"
-  }, es ? "Toca una carpeta para ver sus enlaces. O busca aquí abajo y te los muestro todos juntos." : "Tap a folder to see its links, or search below."))), /*#__PURE__*/React.createElement("div", {
+  }, es ? "Toca una carpeta y se abre con todos sus enlaces dentro." : "Tap a folder to open it."))), /*#__PURE__*/React.createElement("div", {
     style: {
       position: "relative",
       marginBottom: 18
@@ -3920,10 +4105,10 @@ const AccesosView = ({
   }, /*#__PURE__*/React.createElement("input", {
     value: q,
     onChange: e => setQ(e.target.value),
-    placeholder: es ? "Buscar entre los " + totalEnlaces + " enlaces…  (sheet, trailer, Miami…)" : "Search " + totalEnlaces + " links…",
+    placeholder: es ? "Buscar entre los " + total + " enlaces…" : "Search " + total + " links…",
     style: {
       width: "100%",
-      height: 46,
+      height: 48,
       fontSize: 15,
       padding: "0 14px 0 38px",
       borderRadius: 12,
@@ -3935,7 +4120,7 @@ const AccesosView = ({
     style: {
       position: "absolute",
       left: 13,
-      top: 13,
+      top: 14,
       color: "var(--ink-3)"
     }
   }, /*#__PURE__*/React.createElement(Icon, {
@@ -3947,24 +4132,25 @@ const AccesosView = ({
     style: {
       position: "absolute",
       right: 6,
-      top: 7
+      top: 8
     }
   }, /*#__PURE__*/React.createElement(Icon, {
     name: "x"
-  }))), buscando ? encontrados.length ? /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+  }))), needle ? encontrados.length ? /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "muted",
     style: {
       fontSize: 12.5,
       margin: "0 0 10px"
     }
-  }, encontrados.length, " ", es ? "resultado" + (encontrados.length === 1 ? "" : "s") : "results"), /*#__PURE__*/React.createElement(Rejilla, null, encontrados.map(l => /*#__PURE__*/React.createElement(Tarjeta, {
+  }, encontrados.length, " ", es ? "resultado" + (encontrados.length === 1 ? "" : "s") : "results"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "grid",
+      gap: 11
+    }
+  }, encontrados.map(l => /*#__PURE__*/React.createElement(Enlace, {
     key: l._c.key + l.id,
-    ic: l.ic,
-    tt: (l.imp ? "⭐ " : "") + l.label,
-    ds: l._c.nombre + (l.note ? " · " + l.note : ""),
-    u: l.url,
-    color: l._c.color,
-    destacado: !!l.imp
+    l: l,
+    carpeta: l._c
   })))) : /*#__PURE__*/React.createElement("div", {
     className: "empty",
     style: {
@@ -3980,13 +4166,71 @@ const AccesosView = ({
       fontSize: 13.5,
       color: "var(--ink-3)"
     }
-  }, es ? "Ningún enlace coincide con «" + q + "»." : "No link matches that.")) : /*#__PURE__*/React.createElement("div", null, carpetas.map(c => /*#__PURE__*/React.createElement(Carpeta, {
+  }, es ? "Ningún enlace coincide con «" + q + "»." : "No match.")) : /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "grid",
+      gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))",
+      gap: 12
+    }
+  }, carpetas.map(c => /*#__PURE__*/React.createElement("button", {
     key: c.key,
-    c: c
-  })), carpetas.length === 0 && /*#__PURE__*/React.createElement("div", {
+    onClick: () => setDentro(c.key),
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 13,
+      padding: "16px 15px",
+      borderRadius: 16,
+      border: "1px solid var(--line)",
+      background: "var(--bg)",
+      cursor: "pointer",
+      textAlign: "left",
+      font: "inherit",
+      color: "var(--ink)",
+      boxShadow: "0 1px 2px rgba(0,0,0,.04)",
+      minHeight: 78
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      width: 48,
+      height: 48,
+      borderRadius: 14,
+      flex: "none",
+      display: "grid",
+      placeItems: "center",
+      fontSize: 24,
+      background: c.color + "1a"
+    }
+  }, c.emoji), /*#__PURE__*/React.createElement("span", {
+    style: {
+      minWidth: 0,
+      flex: 1
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      display: "block",
+      fontWeight: 700,
+      fontSize: 15.5,
+      lineHeight: 1.3
+    }
+  }, c.nombre), /*#__PURE__*/React.createElement("span", {
+    className: "muted",
+    style: {
+      display: "block",
+      fontSize: 12.5,
+      marginTop: 3
+    }
+  }, c.links.length, " ", es ? c.links.length === 1 ? "enlace" : "enlaces" : "links", c.links.filter(l => l.imp).length > 0 && " · " + c.links.filter(l => l.imp).length + " ⭐")), /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "var(--ink-3)",
+      flex: "none",
+      fontSize: 14
+    }
+  }, "\u203A"))), carpetas.length === 0 && /*#__PURE__*/React.createElement("div", {
     className: "empty",
     style: {
-      padding: "48px 0"
+      padding: "48px 0",
+      gridColumn: "1 / -1"
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
@@ -3998,13 +4242,7 @@ const AccesosView = ({
       fontSize: 13.5,
       color: "var(--ink-3)"
     }
-  }, es ? "Todavía no hay enlaces guardados." : "No links yet."))), /*#__PURE__*/React.createElement("p", {
-    className: "muted",
-    style: {
-      fontSize: 12.5,
-      marginTop: 14
-    }
-  }, es ? "Para agregar o quitar un enlace: entra al proyecto, pestaña «Enlaces». Lo que marques con ⭐ sale primero dentro de su carpeta." : "To add or remove a link: open the project and use the “Links” tab."));
+  }, es ? "Todavía no hay enlaces." : "No links yet."))));
 };
 const DonutChart = ({
   segments,
@@ -27814,7 +28052,8 @@ const App = () => {
       view = /*#__PURE__*/React.createElement(AccesosView, {
         lang: lang,
         data: data,
-        go: go
+        go: go,
+        onUpdateProject: updateProject
       });
       break;
     case "person":
