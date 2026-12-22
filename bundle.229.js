@@ -26334,8 +26334,38 @@ const App = () => {
   useEffect(() => {
     if (!projLoadedRef.current || !data) return;
     const proj = data.projects || [];
-    const id = setTimeout(() => {
-      window.AIRTABLE.saveAppState("projects", proj).catch(() => {});
+    const id = setTimeout(async () => {
+      try {
+        // Fusionar con lo que haya en la nube ANTES de guardar. Sin esto, una
+        // pestana abierta desde antes pisaba con su copia vieja lo que otro
+        // dispositivo hubiera agregado (paso el 22-dic-2026: se perdieron los
+        // enlaces de los proyectos y el proyecto Narnia recien creado).
+        const remote = await window.AIRTABLE.loadAppState("projects");
+        let fin = proj;
+        if (Array.isArray(remote)) {
+          const borrados = new Set(window.__PROJ_BORRADOS || []);
+          const mios = new Map(proj.map(p => [p.id, p]));
+          fin = proj.map(p => {
+            const r = remote.find(x => x.id === p.id);
+            if (!r) return p;
+            // Los enlaces se unen por direccion: lo mio manda, lo del otro se conserva.
+            const urls = new Set((p.links || []).map(l => l.url));
+            const extra = (r.links || []).filter(l => !urls.has(l.url));
+            const links = [...(p.links || []), ...extra];
+            const out = {
+              ...p
+            };
+            if (links.length) out.links = links;
+            if (!(p.screenings || []).length && (r.screenings || []).length) out.screenings = r.screenings;
+            if (!(p.members || []).length && (r.members || []).length) out.members = r.members;
+            return out;
+          });
+          // Proyectos que creo otro dispositivo y esta sesion nunca vio.
+          const ajenos = remote.filter(r => !mios.has(r.id) && !borrados.has(r.id));
+          if (ajenos.length) fin = [...fin, ...ajenos];
+        }
+        await window.AIRTABLE.saveAppState("projects", fin);
+      } catch (e) {/* se reintenta al proximo cambio */}
     }, 1500);
     return () => clearTimeout(id);
   }, [data && data.projects]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -27050,6 +27080,8 @@ const App = () => {
     }));
   };
   const deleteProject = id => {
+    // Se apunta el borrado para que la fusion al guardar no lo reviva.
+    (window.__PROJ_BORRADOS = window.__PROJ_BORRADOS || []).push(id);
     setData(d => ({
       ...d,
       projects: d.projects.filter(p => p.id !== id)
