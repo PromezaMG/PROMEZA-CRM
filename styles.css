@@ -101,8 +101,19 @@ button { font-family: inherit; }
   background: var(--side-bg);
   display: flex; flex-direction: column;
   position: sticky; top: 0; height: 100vh;
-  overflow: hidden;
+  /* Antes era overflow:hidden y el menu se cortaba abajo sin poder bajarlo.
+     Ahora la barra se desliza y la marca se queda fija arriba. */
+  overflow-y: auto; overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
 }
+.sidebar::-webkit-scrollbar { width: 8px; }
+.sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 8px; }
+.sidebar::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,.3); }
+.sidebar::-webkit-scrollbar-track { background: transparent; }
+.sidebar .brand { position: sticky; top: 0; z-index: 3; background: var(--side-bg); }
+.sidebar .side-cta { margin-top: auto; }
 
 .brand {
   display: flex; align-items: center; gap: 11px;
@@ -1206,6 +1217,7 @@ button { font-family: inherit; }
     transition: transform .25s cubic-bezier(.4,0,.2,1);
     box-shadow: 4px 0 24px rgba(0,0,0,.18);
     width: var(--sidebar-w) !important;
+    height: 100%; overflow-y: auto;
   }
   .sidebar.mobile-open {
     transform: translateX(0);

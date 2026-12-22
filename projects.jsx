@@ -222,6 +222,23 @@ const ProjectsListView = ({ lang, data, go, onAddProject }) => {
                     {pr.tags.map(tg => <span key={tg} className="tag-chip">{tg}</span>)}
                   </div>
                 )}
+                {/* Enlaces importantes del proyecto, a la mano desde la lista.
+                    Son botones, no <a>, porque la tarjeta entera ya es un enlace. */}
+                {(pr.links || []).some(l => l.imp) && (
+                  <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginTop: 10 }}>
+                    {(pr.links || []).filter(l => l.imp).slice(0, 4).map(l => (
+                      <button key={l.id} className="btn btn-sm" title={l.label + " — " + l.url}
+                        onClick={ev => { ev.preventDefault(); ev.stopPropagation(); window.open(l.url, "_blank", "noopener"); }}
+                        style={{ display: "inline-flex", alignItems: "center", gap: 5, maxWidth: "100%", fontSize: 11.5, height: 28 }}>
+                        <span style={{ fontSize: 12, lineHeight: 1 }}>{linkKind(l.url).emoji}</span>
+                        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{l.label}</span>
+                      </button>
+                    ))}
+                    {(pr.links || []).filter(l => l.imp).length > 4 && (
+                      <span style={{ fontSize: 11, color: "var(--ink-3)", alignSelf: "center" }}>+{(pr.links || []).filter(l => l.imp).length - 4}</span>
+                    )}
+                  </div>
+                )}
                 {/* Footer */}
                 <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--line)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 4 }}>

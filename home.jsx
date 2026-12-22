@@ -46,44 +46,125 @@ const ACCESOS = [
   },
 ];
 
-const AccesosView = ({ lang }) => {
+const AccesosView = ({ lang, data, go }) => {
   const es = lang !== "en";
+  const [q, setQ] = React.useState("");
+  const needle = q.trim().toLowerCase();
+  const hit = (...partes) => !needle || partes.filter(Boolean).join(" ").toLowerCase().includes(needle);
+
+  const proyectos = ((data && data.projects) || [])
+    .filter(p => (p.links || []).length > 0)
+    .map(p => ({
+      pr: p,
+      pt: (typeof getProjType === "function" ? getProjType(p.type) : { color: "#4f46e5", emoji: "📁", label: "" }),
+      links: [...(p.links || [])].sort((a, b) => (b.imp ? 1 : 0) - (a.imp ? 1 : 0)),
+    }));
+
+  const destacados = [];
+  proyectos.forEach(({ pr, pt, links }) => links.filter(l => l.imp).forEach(l => destacados.push({ ...l, _pr: pr, _pt: pt })));
+
+  const emojiDe = (url) => (typeof linkKind === "function" ? linkKind(url).emoji : "🔗");
+
+  // Tarjeta grande: todo el bloque es el enlace, cómodo de tocar en el teléfono.
+  const Tarjeta = ({ ic, tt, ds, u, color, destacado }) => (
+    <a href={u} target="_blank" rel="noopener noreferrer" title={u}
+      style={{
+        display: "flex", gap: 12, alignItems: "flex-start", textDecoration: "none",
+        background: "var(--bg)", border: "1px solid " + (destacado ? color + "55" : "var(--line)"),
+        borderRadius: 14, padding: "14px 15px", color: "var(--ink)", minHeight: 64,
+        boxShadow: destacado ? "0 2px 10px " + color + "1f" : "0 1px 2px rgba(0,0,0,.04)",
+      }}>
+      <span style={{ width: 42, height: 42, borderRadius: 12, flex: "none", display: "grid", placeItems: "center", fontSize: 20, background: color + "1a" }}>{ic}</span>
+      <span style={{ minWidth: 0, flex: 1 }}>
+        <span style={{ display: "block", fontWeight: 700, fontSize: 14.5, lineHeight: 1.3 }}>{tt}</span>
+        {ds && <span className="muted" style={{ display: "block", fontSize: 12.5, marginTop: 3, lineHeight: 1.4 }}>{ds}</span>}
+      </span>
+      <span style={{ color: "var(--ink-3)", flex: "none", alignSelf: "center", fontSize: 15 }}>↗</span>
+    </a>
+  );
+
+  const Rejilla = ({ children }) => (
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 11 }}>{children}</div>
+  );
+
+  const Titulo = ({ color, texto, extra, onClick }) => (
+    <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "0 0 10px", flexWrap: "wrap" }}>
+      <span style={{ width: 9, height: 9, borderRadius: "50%", background: color, flex: "none" }} />
+      <h3 style={{ margin: 0, fontSize: 14, cursor: onClick ? "pointer" : "default" }} onClick={onClick}>{texto}</h3>
+      {extra}
+    </div>
+  );
+
+  const destFiltrados = destacados.filter(l => hit(l.label, l.note, l.url, l._pr.name));
+  const fijos = ACCESOS.map(sec => ({ ...sec, items: sec.items.filter(it => hit(it.tt, it.ds, it.u)) })).filter(sec => sec.items.length);
+  const proyFiltrados = proyectos
+    .map(g => ({ ...g, links: g.links.filter(l => hit(l.label, l.note, l.url, g.pr.name)) }))
+    .filter(g => g.links.length);
+  const nada = destFiltrados.length === 0 && fijos.length === 0 && proyFiltrados.length === 0;
+
   return (
-    <div style={{ maxWidth: 900, margin: "0 auto" }}>
-      <div className="page-head" style={{ marginBottom: 18 }}>
+    <div style={{ maxWidth: 980, margin: "0 auto" }}>
+      <div className="page-head" style={{ marginBottom: 14 }}>
         <div>
-          <h1 className="page-title">{es ? "Accesos" : "Quick Links"}</h1>
+          <h1 className="page-title">{es ? "Enlaces" : "Links"}</h1>
           <p className="page-sub">
-            {es ? "Todos tus sistemas y carpetas en un solo lugar. Toca una tarjeta para abrir en una pestaña nueva." : "All your systems and folders in one place."}
+            {es ? "Todo lo que se usa a diario, en un solo lugar. Toca una tarjeta y abre en una pestaña nueva."
+                : "Everything you use daily, in one place. Tap a card to open in a new tab."}
           </p>
         </div>
       </div>
-      {ACCESOS.map((sec) => (
-        <div key={sec.grupo} style={{ marginBottom: 22 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "0 0 10px" }}>
-            <span style={{ width: 9, height: 9, borderRadius: "50%", background: sec.color, flex: "none" }} />
-            <h3 style={{ margin: 0, fontSize: 14 }}>{sec.grupo}</h3>
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 11 }}>
-            {sec.items.map((it) => (
-              <a key={it.tt} href={it.u} target="_blank" rel="noopener noreferrer"
-                 style={{ display: "flex", gap: 12, alignItems: "flex-start", textDecoration: "none",
-                          background: "var(--bg-card, #fff)", border: "1px solid var(--line)", borderRadius: 14,
-                          padding: "13px 14px", color: "var(--ink)", boxShadow: "0 1px 2px rgba(0,0,0,.04)" }}>
-                <span style={{ width: 40, height: 40, borderRadius: 11, flex: "none", display: "grid",
-                               placeItems: "center", fontSize: 19, background: sec.color + "1a" }}>{it.ic}</span>
-                <span style={{ minWidth: 0, flex: 1 }}>
-                  <span style={{ display: "block", fontWeight: 700, fontSize: 14 }}>{it.tt}</span>
-                  <span className="muted" style={{ display: "block", fontSize: 12.5, marginTop: 2 }}>{it.ds}</span>
-                </span>
-                <span style={{ color: "var(--ink-3)", flex: "none", alignSelf: "center" }}>↗</span>
-              </a>
+
+      <div style={{ position: "relative", marginBottom: 20 }}>
+        <input value={q} onChange={e => setQ(e.target.value)}
+          placeholder={es ? "Buscar un enlace…  (sheet, formulario, Narnia, Miami…)" : "Search a link…"}
+          style={{ width: "100%", height: 46, fontSize: 15, padding: "0 14px 0 38px", borderRadius: 12, border: "1px solid var(--line)", background: "var(--bg)", fontFamily: "inherit" }} />
+        <span style={{ position: "absolute", left: 13, top: 13, color: "var(--ink-3)" }}><Icon name="search" size={17} /></span>
+        {q && <button className="btn btn-sm btn-ghost" onClick={() => setQ("")} style={{ position: "absolute", right: 6, top: 7 }}><Icon name="x" /></button>}
+      </div>
+
+      {destFiltrados.length > 0 && (
+        <div style={{ marginBottom: 24 }}>
+          <Titulo color="#f59e0b" texto={"⭐ " + (es ? "Los más usados" : "Most used")} />
+          <Rejilla>
+            {destFiltrados.map(l => (
+              <Tarjeta key={l._pr.id + l.id} ic={emojiDe(l.url)} tt={l.label}
+                ds={l._pr.name + (l.note ? " · " + l.note : "")} u={l.url} color={l._pt.color} destacado />
             ))}
-          </div>
+          </Rejilla>
+        </div>
+      )}
+
+      {proyFiltrados.map(({ pr, pt, links }) => (
+        <div key={pr.id} style={{ marginBottom: 22 }}>
+          <Titulo color={pt.color} texto={(pt.emoji || "📁") + " " + pr.name}
+            extra={<GoLink route={{ name: "project", id: pr.id }} className="btn btn-sm btn-ghost" style={{ fontSize: 11.5 }}>{es ? "Abrir proyecto →" : "Open project →"}</GoLink>} />
+          <Rejilla>
+            {links.map(l => (
+              <Tarjeta key={l.id} ic={emojiDe(l.url)} tt={(l.imp ? "⭐ " : "") + l.label} ds={l.note} u={l.url} color={pt.color} />
+            ))}
+          </Rejilla>
         </div>
       ))}
-      <p className="muted" style={{ fontSize: 12.5, marginTop: 8 }}>
-        {es ? "¿Falta un enlace? Pídeselo a quien administra el CRM y lo agrega aquí." : "Missing a link? Ask your CRM admin to add it."}
+
+      {fijos.map(sec => (
+        <div key={sec.grupo} style={{ marginBottom: 22 }}>
+          <Titulo color={sec.color} texto={sec.grupo} />
+          <Rejilla>
+            {sec.items.map(it => <Tarjeta key={it.tt} ic={it.ic} tt={it.tt} ds={it.ds} u={it.u} color={sec.color} />)}
+          </Rejilla>
+        </div>
+      ))}
+
+      {nada && (
+        <div className="empty" style={{ padding: "48px 0" }}>
+          <div style={{ fontSize: 30, marginBottom: 8 }}>🔎</div>
+          <div style={{ fontSize: 13.5, color: "var(--ink-3)" }}>{es ? "Ningún enlace coincide con «" + q + "»." : "No link matches that."}</div>
+        </div>
+      )}
+
+      <p className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>
+        {es ? "Los enlaces de cada proyecto se agregan desde el proyecto, en la pestaña «Enlaces». Lo que marques con ⭐ sube aquí arriba."
+            : "Project links are managed inside each project, on the “Links” tab."}
       </p>
     </div>
   );

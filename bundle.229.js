@@ -1308,7 +1308,7 @@ const Sidebar = ({
     icon: "home"
   }, {
     id: "links",
-    label: t.nav.links || "Accesos",
+    label: "Enlaces",
     icon: "link"
   }, {
     id: "personas",
@@ -3629,83 +3629,73 @@ const ACCESOS = [{
   }]
 }];
 const AccesosView = ({
-  lang
+  lang,
+  data,
+  go
 }) => {
   const es = lang !== "en";
-  return /*#__PURE__*/React.createElement("div", {
-    style: {
-      maxWidth: 900,
-      margin: "0 auto"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "page-head",
-    style: {
-      marginBottom: 18
-    }
-  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h1", {
-    className: "page-title"
-  }, es ? "Accesos" : "Quick Links"), /*#__PURE__*/React.createElement("p", {
-    className: "page-sub"
-  }, es ? "Todos tus sistemas y carpetas en un solo lugar. Toca una tarjeta para abrir en una pestaña nueva." : "All your systems and folders in one place."))), ACCESOS.map(sec => /*#__PURE__*/React.createElement("div", {
-    key: sec.grupo,
-    style: {
-      marginBottom: 22
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      alignItems: "center",
-      gap: 8,
-      margin: "0 0 10px"
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      width: 9,
-      height: 9,
-      borderRadius: "50%",
-      background: sec.color,
-      flex: "none"
-    }
-  }), /*#__PURE__*/React.createElement("h3", {
-    style: {
-      margin: 0,
-      fontSize: 14
-    }
-  }, sec.grupo)), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "grid",
-      gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
-      gap: 11
-    }
-  }, sec.items.map(it => /*#__PURE__*/React.createElement("a", {
-    key: it.tt,
-    href: it.u,
+  const [q, setQ] = React.useState("");
+  const needle = q.trim().toLowerCase();
+  const hit = (...partes) => !needle || partes.filter(Boolean).join(" ").toLowerCase().includes(needle);
+  const proyectos = (data && data.projects || []).filter(p => (p.links || []).length > 0).map(p => ({
+    pr: p,
+    pt: typeof getProjType === "function" ? getProjType(p.type) : {
+      color: "#4f46e5",
+      emoji: "📁",
+      label: ""
+    },
+    links: [...(p.links || [])].sort((a, b) => (b.imp ? 1 : 0) - (a.imp ? 1 : 0))
+  }));
+  const destacados = [];
+  proyectos.forEach(({
+    pr,
+    pt,
+    links
+  }) => links.filter(l => l.imp).forEach(l => destacados.push({
+    ...l,
+    _pr: pr,
+    _pt: pt
+  })));
+  const emojiDe = url => typeof linkKind === "function" ? linkKind(url).emoji : "🔗";
+
+  // Tarjeta grande: todo el bloque es el enlace, cómodo de tocar en el teléfono.
+  const Tarjeta = ({
+    ic,
+    tt,
+    ds,
+    u,
+    color,
+    destacado
+  }) => /*#__PURE__*/React.createElement("a", {
+    href: u,
     target: "_blank",
     rel: "noopener noreferrer",
+    title: u,
     style: {
       display: "flex",
       gap: 12,
       alignItems: "flex-start",
       textDecoration: "none",
-      background: "var(--bg-card, #fff)",
-      border: "1px solid var(--line)",
+      background: "var(--bg)",
+      border: "1px solid " + (destacado ? color + "55" : "var(--line)"),
       borderRadius: 14,
-      padding: "13px 14px",
+      padding: "14px 15px",
       color: "var(--ink)",
-      boxShadow: "0 1px 2px rgba(0,0,0,.04)"
+      minHeight: 64,
+      boxShadow: destacado ? "0 2px 10px " + color + "1f" : "0 1px 2px rgba(0,0,0,.04)"
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: {
-      width: 40,
-      height: 40,
-      borderRadius: 11,
+      width: 42,
+      height: 42,
+      borderRadius: 12,
       flex: "none",
       display: "grid",
       placeItems: "center",
-      fontSize: 19,
-      background: sec.color + "1a"
+      fontSize: 20,
+      background: color + "1a"
     }
-  }, it.ic), /*#__PURE__*/React.createElement("span", {
+  }, ic), /*#__PURE__*/React.createElement("span", {
     style: {
       minWidth: 0,
       flex: 1
@@ -3714,28 +3704,207 @@ const AccesosView = ({
     style: {
       display: "block",
       fontWeight: 700,
-      fontSize: 14
+      fontSize: 14.5,
+      lineHeight: 1.3
     }
-  }, it.tt), /*#__PURE__*/React.createElement("span", {
+  }, tt), ds && /*#__PURE__*/React.createElement("span", {
     className: "muted",
     style: {
       display: "block",
       fontSize: 12.5,
-      marginTop: 2
+      marginTop: 3,
+      lineHeight: 1.4
     }
-  }, it.ds)), /*#__PURE__*/React.createElement("span", {
+  }, ds)), /*#__PURE__*/React.createElement("span", {
     style: {
       color: "var(--ink-3)",
       flex: "none",
-      alignSelf: "center"
+      alignSelf: "center",
+      fontSize: 15
     }
-  }, "\u2197")))))), /*#__PURE__*/React.createElement("p", {
+  }, "\u2197"));
+  const Rejilla = ({
+    children
+  }) => /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "grid",
+      gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
+      gap: 11
+    }
+  }, children);
+  const Titulo = ({
+    color,
+    texto,
+    extra,
+    onClick
+  }) => /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 8,
+      margin: "0 0 10px",
+      flexWrap: "wrap"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      width: 9,
+      height: 9,
+      borderRadius: "50%",
+      background: color,
+      flex: "none"
+    }
+  }), /*#__PURE__*/React.createElement("h3", {
+    style: {
+      margin: 0,
+      fontSize: 14,
+      cursor: onClick ? "pointer" : "default"
+    },
+    onClick: onClick
+  }, texto), extra);
+  const destFiltrados = destacados.filter(l => hit(l.label, l.note, l.url, l._pr.name));
+  const fijos = ACCESOS.map(sec => ({
+    ...sec,
+    items: sec.items.filter(it => hit(it.tt, it.ds, it.u))
+  })).filter(sec => sec.items.length);
+  const proyFiltrados = proyectos.map(g => ({
+    ...g,
+    links: g.links.filter(l => hit(l.label, l.note, l.url, g.pr.name))
+  })).filter(g => g.links.length);
+  const nada = destFiltrados.length === 0 && fijos.length === 0 && proyFiltrados.length === 0;
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      maxWidth: 980,
+      margin: "0 auto"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "page-head",
+    style: {
+      marginBottom: 14
+    }
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h1", {
+    className: "page-title"
+  }, es ? "Enlaces" : "Links"), /*#__PURE__*/React.createElement("p", {
+    className: "page-sub"
+  }, es ? "Todo lo que se usa a diario, en un solo lugar. Toca una tarjeta y abre en una pestaña nueva." : "Everything you use daily, in one place. Tap a card to open in a new tab."))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: "relative",
+      marginBottom: 20
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    value: q,
+    onChange: e => setQ(e.target.value),
+    placeholder: es ? "Buscar un enlace…  (sheet, formulario, Narnia, Miami…)" : "Search a link…",
+    style: {
+      width: "100%",
+      height: 46,
+      fontSize: 15,
+      padding: "0 14px 0 38px",
+      borderRadius: 12,
+      border: "1px solid var(--line)",
+      background: "var(--bg)",
+      fontFamily: "inherit"
+    }
+  }), /*#__PURE__*/React.createElement("span", {
+    style: {
+      position: "absolute",
+      left: 13,
+      top: 13,
+      color: "var(--ink-3)"
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "search",
+    size: 17
+  })), q && /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-sm btn-ghost",
+    onClick: () => setQ(""),
+    style: {
+      position: "absolute",
+      right: 6,
+      top: 7
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "x"
+  }))), destFiltrados.length > 0 && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginBottom: 24
+    }
+  }, /*#__PURE__*/React.createElement(Titulo, {
+    color: "#f59e0b",
+    texto: "⭐ " + (es ? "Los más usados" : "Most used")
+  }), /*#__PURE__*/React.createElement(Rejilla, null, destFiltrados.map(l => /*#__PURE__*/React.createElement(Tarjeta, {
+    key: l._pr.id + l.id,
+    ic: emojiDe(l.url),
+    tt: l.label,
+    ds: l._pr.name + (l.note ? " · " + l.note : ""),
+    u: l.url,
+    color: l._pt.color,
+    destacado: true
+  })))), proyFiltrados.map(({
+    pr,
+    pt,
+    links
+  }) => /*#__PURE__*/React.createElement("div", {
+    key: pr.id,
+    style: {
+      marginBottom: 22
+    }
+  }, /*#__PURE__*/React.createElement(Titulo, {
+    color: pt.color,
+    texto: (pt.emoji || "📁") + " " + pr.name,
+    extra: /*#__PURE__*/React.createElement(GoLink, {
+      route: {
+        name: "project",
+        id: pr.id
+      },
+      className: "btn btn-sm btn-ghost",
+      style: {
+        fontSize: 11.5
+      }
+    }, es ? "Abrir proyecto →" : "Open project →")
+  }), /*#__PURE__*/React.createElement(Rejilla, null, links.map(l => /*#__PURE__*/React.createElement(Tarjeta, {
+    key: l.id,
+    ic: emojiDe(l.url),
+    tt: (l.imp ? "⭐ " : "") + l.label,
+    ds: l.note,
+    u: l.url,
+    color: pt.color
+  }))))), fijos.map(sec => /*#__PURE__*/React.createElement("div", {
+    key: sec.grupo,
+    style: {
+      marginBottom: 22
+    }
+  }, /*#__PURE__*/React.createElement(Titulo, {
+    color: sec.color,
+    texto: sec.grupo
+  }), /*#__PURE__*/React.createElement(Rejilla, null, sec.items.map(it => /*#__PURE__*/React.createElement(Tarjeta, {
+    key: it.tt,
+    ic: it.ic,
+    tt: it.tt,
+    ds: it.ds,
+    u: it.u,
+    color: sec.color
+  }))))), nada && /*#__PURE__*/React.createElement("div", {
+    className: "empty",
+    style: {
+      padding: "48px 0"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 30,
+      marginBottom: 8
+    }
+  }, "\uD83D\uDD0E"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 13.5,
+      color: "var(--ink-3)"
+    }
+  }, es ? "Ningún enlace coincide con «" + q + "»." : "No link matches that.")), /*#__PURE__*/React.createElement("p", {
     className: "muted",
     style: {
       fontSize: 12.5,
-      marginTop: 8
+      marginTop: 10
     }
-  }, es ? "¿Falta un enlace? Pídeselo a quien administra el CRM y lo agrega aquí." : "Missing a link? Ask your CRM admin to add it."));
+  }, es ? "Los enlaces de cada proyecto se agregan desde el proyecto, en la pestaña «Enlaces». Lo que marques con ⭐ sube aquí arriba." : "Project links are managed inside each project, on the “Links” tab."));
 };
 const DonutChart = ({
   segments,
@@ -17959,7 +18128,48 @@ const ProjectsListView = ({
     }, pr.tags.map(tg => /*#__PURE__*/React.createElement("span", {
       key: tg,
       className: "tag-chip"
-    }, tg))), /*#__PURE__*/React.createElement("div", {
+    }, tg))), (pr.links || []).some(l => l.imp) && /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        gap: 5,
+        flexWrap: "wrap",
+        marginTop: 10
+      }
+    }, (pr.links || []).filter(l => l.imp).slice(0, 4).map(l => /*#__PURE__*/React.createElement("button", {
+      key: l.id,
+      className: "btn btn-sm",
+      title: l.label + " — " + l.url,
+      onClick: ev => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        window.open(l.url, "_blank", "noopener");
+      },
+      style: {
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 5,
+        maxWidth: "100%",
+        fontSize: 11.5,
+        height: 28
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: 12,
+        lineHeight: 1
+      }
+    }, linkKind(l.url).emoji), /*#__PURE__*/React.createElement("span", {
+      style: {
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "nowrap"
+      }
+    }, l.label))), (pr.links || []).filter(l => l.imp).length > 4 && /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: 11,
+        color: "var(--ink-3)",
+        alignSelf: "center"
+      }
+    }, "+", (pr.links || []).filter(l => l.imp).length - 4)), /*#__PURE__*/React.createElement("div", {
       style: {
         marginTop: 12,
         paddingTop: 10,
@@ -27532,7 +27742,9 @@ const App = () => {
       break;
     case "links":
       view = /*#__PURE__*/React.createElement(AccesosView, {
-        lang: lang
+        lang: lang,
+        data: data,
+        go: go
       });
       break;
     case "person":
