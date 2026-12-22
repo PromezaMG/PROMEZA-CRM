@@ -1419,3 +1419,52 @@ select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
   .enlace-row .grow { flex: 1 1 calc(100% - 60px); min-width: 0; }
   .enlace-row .enlace-acts { width: 100%; justify-content: flex-end; }
 }
+
+/* ── Lucecitas navideñas del banner ─────────────────────────────────────────
+   Solo CSS: un cable y 24 bombillas que parpadean desfasadas. Se cuelgan del
+   borde de abajo del banner y no reciben clics. */
+.luces {
+  position: absolute;
+  left: 20px; right: 20px; bottom: -6px;
+  height: 20px;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-start;
+  pointer-events: none;
+  z-index: 2;
+}
+.luces::before {
+  content: "";
+  position: absolute;
+  left: 4px; right: 4px; top: 1px;
+  height: 9px;
+  border-bottom: 1.5px solid rgba(255,255,255,.22);
+  border-radius: 0 0 48% 48% / 0 0 14px 14px;
+}
+.luces i {
+  position: relative;
+  width: 7px; height: 10px;
+  border-radius: 50% 50% 55% 55% / 38% 38% 62% 62%;
+  background: currentColor;
+  animation: lucecita 2.4s ease-in-out infinite;
+  top: 5px;
+}
+/* la curva del cable: las del centro cuelgan un poco más abajo */
+.luces i:nth-child(6n+1)  { color: #fb7185; }
+.luces i:nth-child(6n+2)  { color: #a3e635; }
+.luces i:nth-child(6n+3)  { color: #fbbf24; }
+.luces i:nth-child(6n+4)  { color: #38bdf8; }
+.luces i:nth-child(6n+5)  { color: #f472b6; }
+.luces i:nth-child(6n)    { color: #4ade80; }
+.luces i:nth-child(4n)   { animation-delay: .3s; }
+.luces i:nth-child(4n+1) { animation-delay: .9s; }
+.luces i:nth-child(4n+2) { animation-delay: 1.5s; }
+.luces i:nth-child(4n+3) { animation-delay: 2.1s; }
+@keyframes lucecita {
+  0%, 100% { opacity: .35; box-shadow: 0 0 3px 0 currentColor; }
+  50%      { opacity: 1;   box-shadow: 0 0 9px 2px currentColor, 0 0 16px 4px currentColor; }
+}
+/* Quien pidió menos movimiento las ve encendidas y quietas. */
+@media (prefers-reduced-motion: reduce) {
+  .luces i { animation: none; opacity: .9; box-shadow: 0 0 7px 1px currentColor; }
+}

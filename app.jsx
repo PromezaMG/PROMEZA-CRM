@@ -1773,6 +1773,13 @@ const App = () => {
         // dispositivo hubiera agregado (paso el 22-dic-2026: se perdieron los
         // enlaces de los proyectos y el proyecto Narnia recien creado).
         const remote = await window.AIRTABLE.loadAppState("projects");
+        // Si la nube no contesta, NO se guarda. Antes se guardaba igual y la copia
+        // local pisaba todo lo que hubiera alla: asi se perdieron los enlaces dos
+        // veces (22-dic-2026). Se reintenta al proximo cambio.
+        if (!Array.isArray(remote)) {
+          console.warn("PROMEZA: no se pudo leer projects de la nube; no se guarda para no pisar nada");
+          return;
+        }
         let fin = proj;
         if (Array.isArray(remote)) {
           const borrados = new Set(window.__PROJ_BORRADOS || []);
@@ -1795,6 +1802,8 @@ const App = () => {
           if (ajenos.length) fin = [...fin, ...ajenos];
         }
         await window.AIRTABLE.saveAppState("projects", fin);
+        // Copia de seguridad de lo ultimo que se guardo bien, por si hay que recuperar.
+        try { localStorage.setItem("promeza_projects_respaldo", JSON.stringify({ cuando: new Date().toISOString(), datos: fin })); } catch (e) {}
       } catch (e) { /* se reintenta al proximo cambio */ }
     }, 1500);
     return () => clearTimeout(id);

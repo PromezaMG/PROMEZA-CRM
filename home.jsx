@@ -318,6 +318,13 @@ const DonutChart = ({ segments, size = 110 }) => {
   );
 };
 
+// Las lucecitas del banner salen del 1 de diciembre al 6 de enero (Reyes).
+// Fuera de esas fechas no se dibujan.
+const esNavidad = () => {
+  const d = new Date();
+  return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
+};
+
 const Home = ({ t, lang, data, go }) => {
   const { personas, entities } = data;
   const today = new Date().toISOString().slice(0, 10);
@@ -450,7 +457,12 @@ const Home = ({ t, lang, data, go }) => {
   return (
     <div style={{ animation: "fadeIn .3s ease-out" }}>
       {/* Banner */}
-      <div style={{ display: "flex", alignItems: "center", gap: 16, background: "linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #14532d 100%)", borderRadius: 16, padding: "20px 28px", marginBottom: 20, boxShadow: "0 4px 24px rgba(0,0,0,.18)" }}>
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 16, background: "linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #14532d 100%)", borderRadius: 16, padding: "20px 28px", marginBottom: 20, boxShadow: "0 4px 24px rgba(0,0,0,.18)" }}>
+        {esNavidad() && (
+          <div className="luces" aria-hidden="true">
+            {Array.from({ length: 24 }, (_, i) => <i key={i} />)}
+          </div>
+        )}
         <div style={{ flexShrink: 0, width: 56, height: 56, borderRadius: 14, background: "rgba(163,230,53,.12)", border: "1.5px solid rgba(163,230,53,.3)", display: "grid", placeItems: "center", boxShadow: "0 0 24px rgba(132,204,22,.25)" }}>
           <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
             <path d="M14 3C9.58 3 6 6.58 6 11c0 2.83 1.4 5.33 3.55 6.88V20a1 1 0 001 1h6.9a1 1 0 001-1v-2.12C20.6 16.33 22 13.83 22 11c0-4.42-3.58-8-8-8z" fill="#a3e635" fillOpacity=".85"/>

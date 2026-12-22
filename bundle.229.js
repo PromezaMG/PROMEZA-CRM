@@ -4397,6 +4397,13 @@ const DonutChart = ({
     fontWeight: "600"
   }, "TOTAL"));
 };
+
+// Las lucecitas del banner salen del 1 de diciembre al 6 de enero (Reyes).
+// Fuera de esas fechas no se dibujan.
+const esNavidad = () => {
+  const d = new Date();
+  return d.getMonth() === 11 || d.getMonth() === 0 && d.getDate() <= 6;
+};
 const Home = ({
   t,
   lang,
@@ -4653,6 +4660,7 @@ const Home = ({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
+      position: "relative",
       display: "flex",
       alignItems: "center",
       gap: 16,
@@ -4662,7 +4670,14 @@ const Home = ({
       marginBottom: 20,
       boxShadow: "0 4px 24px rgba(0,0,0,.18)"
     }
-  }, /*#__PURE__*/React.createElement("div", {
+  }, esNavidad() && /*#__PURE__*/React.createElement("div", {
+    className: "luces",
+    "aria-hidden": "true"
+  }, Array.from({
+    length: 24
+  }, (_, i) => /*#__PURE__*/React.createElement("i", {
+    key: i
+  }))), /*#__PURE__*/React.createElement("div", {
     style: {
       flexShrink: 0,
       width: 56,
@@ -26769,6 +26784,13 @@ const App = () => {
         // dispositivo hubiera agregado (paso el 22-dic-2026: se perdieron los
         // enlaces de los proyectos y el proyecto Narnia recien creado).
         const remote = await window.AIRTABLE.loadAppState("projects");
+        // Si la nube no contesta, NO se guarda. Antes se guardaba igual y la copia
+        // local pisaba todo lo que hubiera alla: asi se perdieron los enlaces dos
+        // veces (22-dic-2026). Se reintenta al proximo cambio.
+        if (!Array.isArray(remote)) {
+          console.warn("PROMEZA: no se pudo leer projects de la nube; no se guarda para no pisar nada");
+          return;
+        }
         let fin = proj;
         if (Array.isArray(remote)) {
           const borrados = new Set(window.__PROJ_BORRADOS || []);
@@ -26793,6 +26815,13 @@ const App = () => {
           if (ajenos.length) fin = [...fin, ...ajenos];
         }
         await window.AIRTABLE.saveAppState("projects", fin);
+        // Copia de seguridad de lo ultimo que se guardo bien, por si hay que recuperar.
+        try {
+          localStorage.setItem("promeza_projects_respaldo", JSON.stringify({
+            cuando: new Date().toISOString(),
+            datos: fin
+          }));
+        } catch (e) {}
       } catch (e) {/* se reintenta al proximo cambio */}
     }, 1500);
     return () => clearTimeout(id);
