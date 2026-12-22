@@ -9,6 +9,7 @@ const ACCESOS = [
       { ic: "📝", tt: "AidaForm", ds: "Formularios de eventos y solicitudes", u: "https://my.aidaform.com/" },
       { ic: "📧", tt: "GoDaddy Email Marketing", ds: "Correos masivos y campañas", u: "https://email.marketing.godaddy.com/" },
       { ic: "📨", tt: "Outlook — Correo", ds: "Bandeja de entrada de Microsoft", u: "https://outlook.cloud.microsoft/mail/inbox" },
+      { ic: "🔗", tt: "openmy.link", ds: "Acortador de enlaces", u: "https://openmy.link/" },
     ],
   },
   {
@@ -17,22 +18,6 @@ const ACCESOS = [
     items: [
       { ic: "🎬", tt: "Flywheel — Panel de equipo", ds: "Administración del equipo (themoviescreener)", u: "https://themoviescreener.com/flywheel/_admin/team" },
       { ic: "📊", tt: "Flywheel — Registros Unificados", ds: "Hoja de cálculo con los registros", u: "https://docs.google.com/spreadsheets/d/1DKgBrv-eZb8SN4a6RCsiSE8OQ2KHoViqv8yqM4MHKRo/edit" },
-    ],
-  },
-  {
-    grupo: "AMEA — Encuentro Especial",
-    color: "#b91c1c",
-    items: [
-      { ic: "📊", tt: "Encuentro Especial — AMEA", ds: "Registros (español)", u: "https://docs.google.com/spreadsheets/d/10sgVI67RCcstRsKsJDhQpGMSSMZH4upZQjepIPci-rQ/edit" },
-      { ic: "📊", tt: "Encuentro Especial — AMEA (Inglés)", ds: "Registros en inglés", u: "https://docs.google.com/spreadsheets/d/1ChlXUm9zGwcNKeqaBZ5bq1ATCcCjHAktRNr_LHztHns/edit" },
-      { ic: "📊", tt: "Encuentro Especial — AMEA / Virtual", ds: "Registros del evento virtual", u: "https://docs.google.com/spreadsheets/d/1K67hs08cbhH4Fy5-JgLxlsM30WklsJaBfBrye8ERd40/edit" },
-    ],
-  },
-  {
-    grupo: "Listas y eventos",
-    color: "#7c3aed",
-    items: [
-      { ic: "📋", tt: "Pastores Invitados — Mottesi", ds: "Lista de pastores del evento (Google Sheet)", u: "https://docs.google.com/spreadsheets/d/1K2LOBGQMx5Jn2ih1QItDXT7K6HVtStVtaCQmS3f-wlA/edit" },
     ],
   },
   {

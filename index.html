@@ -23,8 +23,28 @@
 <!-- EmailJS SDK -->
 <script defer type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 
-<!-- SheetJS for Excel import -->
-<script defer src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<!-- Cargador a pedido: lo pesado se baja cuando de verdad se usa, no al entrar.
+     SheetJS (900 KB) solo hace falta al importar un Excel. -->
+<script>
+window.cargarScript = (function () {
+  var hechos = {};
+  return function (url) {
+    if (hechos[url]) return hechos[url];
+    hechos[url] = new Promise(function (ok, mal) {
+      var t = document.createElement('script');
+      t.src = url; t.async = true;
+      t.onload = function () { ok(); };
+      t.onerror = function () { delete hechos[url]; mal(new Error('No se pudo cargar ' + url)); };
+      document.head.appendChild(t);
+    });
+    return hechos[url];
+  };
+})();
+window.cargarSheetJS = function () {
+  if (window.XLSX) return Promise.resolve();
+  return window.cargarScript('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js');
+};
+</script>
 
 <!-- Clear stale fake data before anything loads.
      Real data (4429 contacts) encrypts to >1MB blob.
@@ -87,7 +107,7 @@
   onload="console.log('MSAL loaded OK, window.msal=', typeof window.msal)"
   onerror="console.error('MSAL LOCAL FILE FAILED TO LOAD')"></script>
 
-<link rel="stylesheet" href="styles.css?v=263" />
+<link rel="stylesheet" href="styles.css?v=264" />
 <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#4f46e5" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -121,14 +141,41 @@
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin="anonymous"></script>
 
 <!-- Data + utilities -->
-<script src="data.js?v=254"></script>
-<script src="data_churches.js?v=254"></script>
+<!-- data.js y data_churches.js pesan 6 MB juntos y solo sirven para las
+     migraciones de una sola vez. Si todas ya corrieron en este navegador no se
+     bajan: en el telefono eso era la mayor parte de la espera. Si la app
+     descubre que los necesita, levanta la bandera y recarga una sola vez. -->
+<script>
+(function () {
+  var MIGRACIONES = ['promeza_cleanslate_v190','promeza_purgeold_v154','promeza_churches_v89',
+    'promeza_p5sync_v95','promeza_fullsync_v98','promeza_datasync_v101','promeza_roles_v117',
+    'promeza_idfix_v119','promeza_idfix_v121','promeza_contactfix_v133','promeza_entfix_v137'];
+  var hacenFalta = false;
+  try {
+    if (localStorage.getItem('promeza_forzar_semilla')) {
+      hacenFalta = true;
+      localStorage.removeItem('promeza_forzar_semilla');
+    } else {
+      for (var i = 0; i < MIGRACIONES.length; i++) {
+        if (!localStorage.getItem(MIGRACIONES[i])) { hacenFalta = true; break; }
+      }
+    }
+  } catch (e) { hacenFalta = true; }
+  window.PROMEZA_SIN_SEMILLA = !hacenFalta;
+  if (hacenFalta) {
+    document.write('<scr' + 'ipt src="data.js?v=264"></scr' + 'ipt>');
+    document.write('<scr' + 'ipt src="data_churches.js?v=264"></scr' + 'ipt>');
+  } else {
+    console.log('PROMEZA: migraciones al dia, no se bajan las semillas (6 MB menos)');
+  }
+})();
+</script>
 <script src="i18n.js?v=254"></script>
 <script src="airtable.js?v=254"></script>
 
 <!-- Precompiled app: all .jsx files transpiled to plain JS at build time.
      No in-browser Babel (removed) — this is the main load-speed win. -->
-<script src="bundle.229.js?v=263"></script>
+<script src="bundle.229.js?v=264"></script>
 
 <script>
   if ('serviceWorker' in navigator) {

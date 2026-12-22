@@ -40,8 +40,12 @@ const parseFile = (file) => new Promise((resolve, reject) => {
     };
     reader.readAsText(file, "UTF-8");
   } else if (ext === "xlsx" || ext === "xls") {
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
       try {
+        // SheetJS no viene con la pagina: se baja la primera vez que se importa
+        // un Excel, para que entrar al CRM sea mas rapido (sobre todo en el movil).
+        if (!window.XLSX && window.cargarSheetJS) await window.cargarSheetJS();
+        if (!window.XLSX) throw new Error("No se pudo cargar el lector de Excel. Revisa la conexion.");
         const wb = XLSX.read(e.target.result, { type: "array" });
         const allRows = [];
         for (const sheetName of wb.SheetNames) {

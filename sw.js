@@ -1,9 +1,10 @@
-﻿const CACHE = "promeza-v263";
+﻿const CACHE = "promeza-v264";
 const ASSETS = [
   "./styles.css",
   "./i18n.js", "./airtable.js",
   "./bundle.229.js", "./msal-browser.min.js",
-  "./data_churches.js",
+  // data_churches.js (3 MB) ya no se precarga: solo se usa en las migraciones de
+  // una sola vez, y volver a bajarlo en cada version hacia lenta la app movil.
 ];
 
 self.addEventListener("install", e => {

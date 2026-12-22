@@ -3609,6 +3609,11 @@ const ACCESOS = [{
     tt: "Outlook — Correo",
     ds: "Bandeja de entrada de Microsoft",
     u: "https://outlook.cloud.microsoft/mail/inbox"
+  }, {
+    ic: "🔗",
+    tt: "openmy.link",
+    ds: "Acortador de enlaces",
+    u: "https://openmy.link/"
   }]
 }, {
   grupo: "Flywheel",
@@ -3623,34 +3628,6 @@ const ACCESOS = [{
     tt: "Flywheel — Registros Unificados",
     ds: "Hoja de cálculo con los registros",
     u: "https://docs.google.com/spreadsheets/d/1DKgBrv-eZb8SN4a6RCsiSE8OQ2KHoViqv8yqM4MHKRo/edit"
-  }]
-}, {
-  grupo: "AMEA — Encuentro Especial",
-  color: "#b91c1c",
-  items: [{
-    ic: "📊",
-    tt: "Encuentro Especial — AMEA",
-    ds: "Registros (español)",
-    u: "https://docs.google.com/spreadsheets/d/10sgVI67RCcstRsKsJDhQpGMSSMZH4upZQjepIPci-rQ/edit"
-  }, {
-    ic: "📊",
-    tt: "Encuentro Especial — AMEA (Inglés)",
-    ds: "Registros en inglés",
-    u: "https://docs.google.com/spreadsheets/d/1ChlXUm9zGwcNKeqaBZ5bq1ATCcCjHAktRNr_LHztHns/edit"
-  }, {
-    ic: "📊",
-    tt: "Encuentro Especial — AMEA / Virtual",
-    ds: "Registros del evento virtual",
-    u: "https://docs.google.com/spreadsheets/d/1K67hs08cbhH4Fy5-JgLxlsM30WklsJaBfBrye8ERd40/edit"
-  }]
-}, {
-  grupo: "Listas y eventos",
-  color: "#7c3aed",
-  items: [{
-    ic: "📋",
-    tt: "Pastores Invitados — Mottesi",
-    ds: "Lista de pastores del evento (Google Sheet)",
-    u: "https://docs.google.com/spreadsheets/d/1K2LOBGQMx5Jn2ih1QItDXT7K6HVtStVtaCQmS3f-wlA/edit"
   }]
 }, {
   grupo: "Carpetas en Google Drive",
@@ -5848,8 +5825,12 @@ const parseFile = file => new Promise((resolve, reject) => {
     };
     reader.readAsText(file, "UTF-8");
   } else if (ext === "xlsx" || ext === "xls") {
-    reader.onload = e => {
+    reader.onload = async e => {
       try {
+        // SheetJS no viene con la pagina: se baja la primera vez que se importa
+        // un Excel, para que entrar al CRM sea mas rapido (sobre todo en el movil).
+        if (!window.XLSX && window.cargarSheetJS) await window.cargarSheetJS();
+        if (!window.XLSX) throw new Error("No se pudo cargar el lector de Excel. Revisa la conexion.");
         const wb = XLSX.read(e.target.result, {
           type: "array"
         });
@@ -26470,7 +26451,20 @@ const App = () => {
         console.error("Data load error:", err);
       }
 
-      // No valid data in localStorage â€” seed from data.js (instant, no fetch)
+      // No valid data in localStorage â€” seed from data.js (instant, no fetch).
+      // La semilla no se baja cuando todas las migraciones ya corrieron. Si se
+      // llega hasta aqui sin ella, se pide y se recarga una sola vez.
+      if (!window.PROMEZA_DATA && window.PROMEZA_SIN_SEMILLA) {
+        try {
+          if (!sessionStorage.getItem('promeza_semilla_recarga')) {
+            sessionStorage.setItem('promeza_semilla_recarga', '1');
+            localStorage.setItem('promeza_forzar_semilla', '1');
+            console.log('PROMEZA: hace falta la semilla, recargando para bajarla');
+            window.location.reload();
+            return;
+          }
+        } catch (e) {}
+      }
       const seed = window.PROMEZA_DATA || {};
       const seedData = {
         personas: seed.personas || [],

@@ -1532,7 +1532,20 @@ const App = () => {
         }
       } catch (err) { console.error("Data load error:", err); }
 
-      // No valid data in localStorage â€” seed from data.js (instant, no fetch)
+      // No valid data in localStorage â€” seed from data.js (instant, no fetch).
+      // La semilla no se baja cuando todas las migraciones ya corrieron. Si se
+      // llega hasta aqui sin ella, se pide y se recarga una sola vez.
+      if (!window.PROMEZA_DATA && window.PROMEZA_SIN_SEMILLA) {
+        try {
+          if (!sessionStorage.getItem('promeza_semilla_recarga')) {
+            sessionStorage.setItem('promeza_semilla_recarga', '1');
+            localStorage.setItem('promeza_forzar_semilla', '1');
+            console.log('PROMEZA: hace falta la semilla, recargando para bajarla');
+            window.location.reload();
+            return;
+          }
+        } catch (e) {}
+      }
       const seed = window.PROMEZA_DATA || {};
       const seedData = {
         personas: seed.personas || [],
