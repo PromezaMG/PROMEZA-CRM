@@ -1,4 +1,4 @@
-﻿const CACHE = "promeza-v259";
+﻿const CACHE = "promeza-v260";
 const ASSETS = [
   "./styles.css",
   "./i18n.js", "./airtable.js",

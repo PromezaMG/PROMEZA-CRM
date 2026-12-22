@@ -19370,6 +19370,16 @@ const LINK_KINDS = [{
   label: "Correo",
   emoji: "✉️",
   match: /outlook\.|mail\.google\.com|superhuman/i
+}, {
+  id: "slack",
+  label: "Slack",
+  emoji: "💬",
+  match: /slack\.com/i
+}, {
+  id: "assets",
+  label: "Materiales",
+  emoji: "🎨",
+  match: /assetshare\.|netflixstudios\.com|media\.netflix\.com/i
 }];
 const linkKind = url => LINK_KINDS.find(k => k.match.test(url || "")) || {
   id: "web",
