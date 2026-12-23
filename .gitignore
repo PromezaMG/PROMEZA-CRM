@@ -5,3 +5,7 @@ node_modules/
 .env.local
 Thumbs.db
 project/
+
+# Semillas con datos personales: nunca se vuelven a publicar
+data.js
+data_churches.js

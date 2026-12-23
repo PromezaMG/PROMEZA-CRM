@@ -193,52 +193,23 @@ window.splashPaso = function (texto) {
 </script>
 
 <!-- React (servido desde el propio sitio: una conexion menos que abrir) -->
-<script src="react.production.min.js?v=270"></script>
-<script src="react-dom.production.min.js?v=270"></script>
+<script src="react.production.min.js?v=271"></script>
+<script src="react-dom.production.min.js?v=271"></script>
 
 <!-- Data + utilities -->
-<!-- data.js y data_churches.js pesan 6 MB juntos y solo sirven para las
-     migraciones de una sola vez. Si todas ya corrieron en este navegador no se
-     bajan: en el telefono eso era la mayor parte de la espera. Si la app
-     descubre que los necesita, levanta la bandera y recarga una sola vez. -->
-<script>
-(function () {
-  // Migraciones que SI necesitan la semilla. Todas corren despues de la carga
-  // limpia, nunca antes.
-  var MIGRACIONES = ['promeza_purgeold_v154','promeza_churches_v89',
-    'promeza_p5sync_v95','promeza_fullsync_v98','promeza_datasync_v101','promeza_roles_v117',
-    'promeza_idfix_v119','promeza_idfix_v121','promeza_contactfix_v133','promeza_entfix_v137'];
-  var hacenFalta = false;
-  try {
-    if (localStorage.getItem('promeza_forzar_semilla')) {
-      hacenFalta = true;
-      localStorage.removeItem('promeza_forzar_semilla');
-    } else if (!localStorage.getItem('promeza_cleanslate_v190')) {
-      // Aparato nuevo: no hay nada que migrar. Los contactos se traen de Airtable
-      // y la semilla se tiraba a la basura apenas llegaban. No se baja. Si la
-      // traida de Airtable falla, la app levanta la bandera y recarga una vez.
-      hacenFalta = false;
-    } else {
-      for (var i = 0; i < MIGRACIONES.length; i++) {
-        if (!localStorage.getItem(MIGRACIONES[i])) { hacenFalta = true; break; }
-      }
-    }
-  } catch (e) { hacenFalta = true; }
-  window.PROMEZA_SIN_SEMILLA = !hacenFalta;
-  if (hacenFalta) {
-    document.write('<scr' + 'ipt src="data.js?v=270"></scr' + 'ipt>');
-    document.write('<scr' + 'ipt src="data_churches.js?v=270"></scr' + 'ipt>');
-  } else {
-    console.log('PROMEZA: migraciones al dia, no se bajan las semillas (6 MB menos)');
-  }
-})();
-</script>
+<!-- data.js y data_churches.js (6 MB con los contactos y las iglesias) se
+     QUITARON del sitio publicado: GitHub Pages los servia a cualquiera sin
+     pedir contrasena. Solo servian para migraciones de una sola vez que ya
+     corrieron en todos los aparatos; el codigo ya sabe trabajar sin ellos
+     (es el mismo camino que usa cualquier aparato nuevo). Airtable es la
+     fuente de verdad. -->
+<script>window.PROMEZA_SIN_SEMILLA = true;</script>
 <script src="i18n.js?v=254"></script>
 <script src="airtable.js?v=254"></script>
 
 <!-- Precompiled app: all .jsx files transpiled to plain JS at build time.
      No in-browser Babel (removed) — this is the main load-speed win. -->
-<script src="bundle.229.js?v=270"></script>
+<script src="bundle.229.js?v=271"></script>
 
 <script>
   if ('serviceWorker' in navigator) {

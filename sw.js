@@ -33,7 +33,7 @@ self.addEventListener("fetch", e => {
   // HTML, the code bundle, css, small logic js — is network-first so a new
   // deployment is ALWAYS picked up on the next online load. Falls back to cache
   // when offline. This is what stops users getting stuck on a stale version.
-  const isBig = p.endsWith("/data.js") || p.endsWith("/data_churches.js") || p.endsWith("/msal-browser.min.js")
+  const isBig = p.endsWith("/msal-browser.min.js")
     || p.endsWith("/react.production.min.js") || p.endsWith("/react-dom.production.min.js");
   if (!isBig) {
     e.respondWith(
