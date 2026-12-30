@@ -1,11 +1,11 @@
 
 ;/* ===== ui.jsx ===== */
 function _extends() { return _extends = Object.assign ? Object.assign.bind() : function (n) { for (var e = 1; e < arguments.length; e++) { var t = arguments[e]; for (var r in t) ({}).hasOwnProperty.call(t, r) && (n[r] = t[r]); } return n; }, _extends.apply(null, arguments); }
-// Las lucecitas del banner salen del 1 de diciembre al 6 de enero (Reyes).
+// Los fuegos artificiales de fin de ano salen del 26 de diciembre al 6 de enero.
 // Fuera de esas fechas no se dibujan.
-const esNavidad = () => {
+const esAnoNuevo = () => {
   const d = new Date();
-  return d.getMonth() === 11 || d.getMonth() === 0 && d.getDate() <= 6;
+  return d.getMonth() === 11 && d.getDate() >= 26 || d.getMonth() === 0 && d.getDate() <= 6;
 };
 
 // PROMEZA CRM — Icons + small UI helpers
@@ -1457,11 +1457,11 @@ const Sidebar = ({
     className: "brand-name"
   }, t.appName), /*#__PURE__*/React.createElement("div", {
     className: "brand-tag"
-  }, t.appTag)), esNavidad() && /*#__PURE__*/React.createElement("div", {
-    className: "luces",
+  }, t.appTag)), esAnoNuevo() && /*#__PURE__*/React.createElement("div", {
+    className: "fuegos fuegos-mini",
     "aria-hidden": "true"
   }, Array.from({
-    length: 11
+    length: 3
   }, (_, i) => /*#__PURE__*/React.createElement("i", {
     key: i
   })))), /*#__PURE__*/React.createElement("div", {
@@ -4749,11 +4749,11 @@ const Home = ({
       marginBottom: 20,
       boxShadow: "0 4px 24px rgba(0,0,0,.18)"
     }
-  }, esNavidad() && /*#__PURE__*/React.createElement("div", {
-    className: "luces",
+  }, esAnoNuevo() && /*#__PURE__*/React.createElement("div", {
+    className: "fuegos",
     "aria-hidden": "true"
   }, Array.from({
-    length: 24
+    length: 6
   }, (_, i) => /*#__PURE__*/React.createElement("i", {
     key: i
   }))), /*#__PURE__*/React.createElement("div", {
@@ -4814,7 +4814,11 @@ const Home = ({
       textTransform: "uppercase",
       marginTop: 2
     }
-  }, "Marketing Group")), /*#__PURE__*/React.createElement("div", {
+  }, "Marketing Group")), esAnoNuevo() && /*#__PURE__*/React.createElement("div", {
+    className: "feliz-ano"
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true"
+  }, "\u2728"), lang === "en" ? "Happy New Year 2027!" : "¡Feliz Año Nuevo 2027!"), /*#__PURE__*/React.createElement("div", {
     style: {
       flex: 1
     }

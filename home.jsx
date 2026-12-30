@@ -451,9 +451,9 @@ const Home = ({ t, lang, data, go }) => {
     <div style={{ animation: "fadeIn .3s ease-out" }}>
       {/* Banner */}
       <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 16, background: "linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #14532d 100%)", borderRadius: 16, padding: "20px 28px", marginBottom: 20, boxShadow: "0 4px 24px rgba(0,0,0,.18)" }}>
-        {esNavidad() && (
-          <div className="luces" aria-hidden="true">
-            {Array.from({ length: 24 }, (_, i) => <i key={i} />)}
+        {esAnoNuevo() && (
+          <div className="fuegos" aria-hidden="true">
+            {Array.from({ length: 6 }, (_, i) => <i key={i} />)}
           </div>
         )}
         <div style={{ flexShrink: 0, width: 56, height: 56, borderRadius: 14, background: "rgba(163,230,53,.12)", border: "1.5px solid rgba(163,230,53,.3)", display: "grid", placeItems: "center", boxShadow: "0 0 24px rgba(132,204,22,.25)" }}>
@@ -468,6 +468,12 @@ const Home = ({ t, lang, data, go }) => {
           <div style={{ fontSize: 26, fontWeight: 900, letterSpacing: "-.01em", color: "#f8fafc", lineHeight: 1.1 }}>PROME<span style={{ color: "#a3e635" }}>ZA</span></div>
           <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".2em", color: "#a3e635", textTransform: "uppercase", marginTop: 2 }}>Marketing Group</div>
         </div>
+        {esAnoNuevo() && (
+          <div className="feliz-ano">
+            <span aria-hidden="true">✨</span>
+            {lang === "en" ? "Happy New Year 2027!" : "¡Feliz Año Nuevo 2027!"}
+          </div>
+        )}
         <div style={{ flex: 1 }} />
         <div style={{ textAlign: "right" }}>
           <div style={{ fontSize: 13.5, fontWeight: 600, color: "#f8fafc" }}>{t.home.hello}</div>

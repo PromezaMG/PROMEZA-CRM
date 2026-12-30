@@ -27,9 +27,9 @@ const Sidebar = ({ route, go, t, counts, mobileOpen, onClose }) => {
           <div className="brand-name">{t.appName}</div>
           <div className="brand-tag">{t.appTag}</div>
         </div>
-        {esNavidad() && (
-          <div className="luces" aria-hidden="true">
-            {Array.from({ length: 11 }, (_, i) => <i key={i} />)}
+        {esAnoNuevo() && (
+          <div className="fuegos fuegos-mini" aria-hidden="true">
+            {Array.from({ length: 3 }, (_, i) => <i key={i} />)}
           </div>
         )}
       </div>

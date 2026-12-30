@@ -1,8 +1,8 @@
-// Las lucecitas del banner salen del 1 de diciembre al 6 de enero (Reyes).
+// Los fuegos artificiales de fin de ano salen del 26 de diciembre al 6 de enero.
 // Fuera de esas fechas no se dibujan.
-const esNavidad = () => {
+const esAnoNuevo = () => {
   const d = new Date();
-  return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
+  return (d.getMonth() === 11 && d.getDate() >= 26) || (d.getMonth() === 0 && d.getDate() <= 6);
 };
 
 // PROMEZA CRM — Icons + small UI helpers

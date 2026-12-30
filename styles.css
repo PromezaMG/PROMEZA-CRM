@@ -1428,53 +1428,90 @@ select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
   .enlace-row .enlace-acts { width: 100%; justify-content: flex-end; }
 }
 
-/* ── Lucecitas navideñas del banner ─────────────────────────────────────────
-   Solo CSS: un cable y 24 bombillas que parpadean desfasadas. Se cuelgan del
-   borde de abajo del banner y no reciben clics. */
-.luces {
+/* ── Fuegos artificiales de fin de año ──────────────────────────
+   Solo CSS: cada <i> es un estallido de 12 chispas hechas con box-shadow.
+   Revientan y se apagan, cada uno con su propio retraso, dentro del banner. */
+.fuegos {
   position: absolute;
-  left: 20px; right: 20px; bottom: -6px;
-  height: 20px;
-  display: flex;
-  justify-content: space-around;
-  align-items: flex-start;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
   pointer-events: none;
   z-index: 2;
 }
-.luces::before {
-  content: "";
+.fuegos i {
   position: absolute;
-  left: 4px; right: 4px; top: 1px;
-  height: 9px;
-  border-bottom: 1.5px solid rgba(255,255,255,.22);
-  border-radius: 0 0 48% 48% / 0 0 14px 14px;
-}
-.luces i {
-  position: relative;
-  width: 7px; height: 10px;
-  border-radius: 50% 50% 55% 55% / 38% 38% 62% 62%;
+  width: 3.5px; height: 3.5px;
+  border-radius: 50%;
   background: currentColor;
-  animation: lucecita 2.4s ease-in-out infinite;
-  top: 5px;
+  opacity: 0;
+  filter: drop-shadow(0 0 5px currentColor);
+  box-shadow:
+     16px    0px 0 currentColor,   14px    8px 0 currentColor,    8px   14px 0 currentColor,
+      0px   16px 0 currentColor,   -8px   14px 0 currentColor,  -14px    8px 0 currentColor,
+    -16px    0px 0 currentColor,  -14px   -8px 0 currentColor,   -8px  -14px 0 currentColor,
+      0px  -16px 0 currentColor,    8px  -14px 0 currentColor,   14px   -8px 0 currentColor;
+  animation: estallido 3.6s ease-out infinite;
 }
-/* la curva del cable: las del centro cuelgan un poco más abajo */
-.luces i:nth-child(6n+1)  { color: #fb7185; }
-.luces i:nth-child(6n+2)  { color: #a3e635; }
-.luces i:nth-child(6n+3)  { color: #fbbf24; }
-.luces i:nth-child(6n+4)  { color: #38bdf8; }
-.luces i:nth-child(6n+5)  { color: #f472b6; }
-.luces i:nth-child(6n)    { color: #4ade80; }
-.luces i:nth-child(4n)   { animation-delay: .3s; }
-.luces i:nth-child(4n+1) { animation-delay: .9s; }
-.luces i:nth-child(4n+2) { animation-delay: 1.5s; }
-.luces i:nth-child(4n+3) { animation-delay: 2.1s; }
-@keyframes lucecita {
-  0%, 100% { opacity: .35; box-shadow: 0 0 3px 0 currentColor; }
-  50%      { opacity: 1;   box-shadow: 0 0 9px 2px currentColor, 0 0 16px 4px currentColor; }
+.fuegos i:nth-child(1) { left: 10%; top: 24%; color: #fbbf24; animation-delay: 0s;   }
+.fuegos i:nth-child(2) { left: 31%; top: 78%; color: #a3e635; animation-delay: .6s;  }
+.fuegos i:nth-child(3) { left: 55%; top: 22%; color: #38bdf8; animation-delay: 1.2s; }
+.fuegos i:nth-child(4) { left: 64%; top: 80%; color: #f472b6; animation-delay: 1.8s; }
+.fuegos i:nth-child(5) { left: 89%; top: 20%; color: #fb7185; animation-delay: 2.4s; }
+.fuegos i:nth-child(6) { left: 95%; top: 82%; color: #c4b5fd; animation-delay: 3.0s; }
+@keyframes estallido {
+  0%   { transform: scale(.15); opacity: 0;   }
+  6%   {                        opacity: 1;   }
+  38%  { transform: scale(1);   opacity: 1;   }
+  62%  { transform: scale(1.3); opacity: 0;   }
+  100% { transform: scale(1.3); opacity: 0;   }
 }
-/* Quien pidió menos movimiento las ve encendidas y quietas. */
+/* Quien pidió menos movimiento los ve quietos y suaves, sin parpadeo. */
 @media (prefers-reduced-motion: reduce) {
-  .luces i { animation: none; opacity: .9; box-shadow: 0 0 7px 1px currentColor; }
+  .fuegos i { animation: none; opacity: .5; transform: scale(1); }
+}
+/* La versión chica, para el bloque de marca de la barra lateral. */
+.fuegos-mini i {
+  width: 2px; height: 2px;
+  box-shadow:
+     10px    0px 0 currentColor,    9px    5px 0 currentColor,    5px    9px 0 currentColor,
+      0px   10px 0 currentColor,   -5px    9px 0 currentColor,   -9px    5px 0 currentColor,
+    -10px    0px 0 currentColor,   -9px   -5px 0 currentColor,   -5px   -9px 0 currentColor,
+      0px  -10px 0 currentColor,    5px   -9px 0 currentColor,    9px   -5px 0 currentColor;
+}
+.fuegos-mini i:nth-child(1) { left: 87%; top: 26%; color: #fbbf24; animation-delay: .2s;  }
+.fuegos-mini i:nth-child(2) { left: 72%; top: 80%; color: #a3e635; animation-delay: 1.3s; }
+.fuegos-mini i:nth-child(3) { left: 96%; top: 60%; color: #38bdf8; animation-delay: 2.4s; }
+
+/* ── El saludo de año nuevo en el banner del inicio ────────────────── */
+.feliz-ano {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 16px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .01em;
+  white-space: nowrap;
+  color: #fde68a;
+  background: rgba(251,191,36,.13);
+  border: 1px solid rgba(251,191,36,.35);
+  position: relative;
+  z-index: 3;
+  animation: brilloAno 2.8s ease-in-out infinite;
+}
+@keyframes brilloAno {
+  0%, 100% { box-shadow: 0 0 14px rgba(251,191,36,.14); }
+  50%      { box-shadow: 0 0 26px rgba(251,191,36,.34); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .feliz-ano { animation: none; box-shadow: 0 0 16px rgba(251,191,36,.2); }
+}
+/* En pantalla chica el banner ya va apretado: el saludo se esconde. */
+@media (max-width: 860px) {
+  .feliz-ano { display: none; }
 }
 
 /* ══ MODO OSCURO ══════════════════════════════════════════════════════════
@@ -1547,10 +1584,9 @@ html[data-tema="oscuro"] textarea::placeholder { color: var(--ink-4); }
 /* El mapa de Leaflet viene en claro: se apaga para que no deslumbre. */
 html[data-tema="oscuro"] .leaflet-tile { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.9); }
 html[data-tema="oscuro"] .leaflet-container { background: var(--bg-soft); }
-/* Las lucecitas se ven aun mejor sobre oscuro: no se tocan. */
+/* Los fuegos se ven aun mejor sobre oscuro: no se tocan. */
 
-/* ── Navidad en la barra lateral ────────────────────────────────────────────
-   Una tira de luces colgando del borde de abajo del bloque de marca. */
+/* ── Fin de año en la barra lateral ────────────────────────────
+   Tres estallidos chicos encima del bloque de marca. */
 .brand { position: relative; }
-.brand .luces { bottom: -8px; left: 12px; right: 12px; }
 
