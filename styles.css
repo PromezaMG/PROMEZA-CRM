@@ -1429,8 +1429,9 @@ select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
 }
 
 /* ── Fuegos artificiales de fin de año ──────────────────────────
-   Solo CSS: cada <i> es un estallido de 12 chispas hechas con box-shadow.
-   Revientan y se apagan, cada uno con su propio retraso, dentro del banner. */
+   Solo CSS. Cada <i> es un cohete: ::after es la estela que sube y
+   ::before es el estallido, un anillo blanco por dentro y uno de
+   color por fuera. El retraso de cada uno va en --d. */
 .fuegos {
   position: absolute;
   inset: 0;
@@ -1441,78 +1442,185 @@ select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
 }
 .fuegos i {
   position: absolute;
-  width: 3.5px; height: 3.5px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0;
-  filter: drop-shadow(0 0 5px currentColor);
-  box-shadow:
-     16px    0px 0 currentColor,   14px    8px 0 currentColor,    8px   14px 0 currentColor,
-      0px   16px 0 currentColor,   -8px   14px 0 currentColor,  -14px    8px 0 currentColor,
-    -16px    0px 0 currentColor,  -14px   -8px 0 currentColor,   -8px  -14px 0 currentColor,
-      0px  -16px 0 currentColor,    8px  -14px 0 currentColor,   14px   -8px 0 currentColor;
-  animation: estallido 3.6s ease-out infinite;
+  width: 0; height: 0;
 }
-.fuegos i:nth-child(1) { left: 10%; top: 24%; color: #fbbf24; animation-delay: 0s;   }
-.fuegos i:nth-child(2) { left: 31%; top: 78%; color: #a3e635; animation-delay: .6s;  }
-.fuegos i:nth-child(3) { left: 55%; top: 22%; color: #38bdf8; animation-delay: 1.2s; }
-.fuegos i:nth-child(4) { left: 64%; top: 80%; color: #f472b6; animation-delay: 1.8s; }
-.fuegos i:nth-child(5) { left: 89%; top: 20%; color: #fb7185; animation-delay: 2.4s; }
-.fuegos i:nth-child(6) { left: 95%; top: 82%; color: #c4b5fd; animation-delay: 3.0s; }
+/* La estela: una rayita que sube y se apaga justo antes de reventar. */
+.fuegos i::after {
+  content: "";
+  position: absolute;
+  left: -1px; top: -7px;
+  width: 2px; height: 15px;
+  border-radius: 2px;
+  background: linear-gradient(to top, transparent, currentColor);
+  opacity: 0;
+  animation: subida 4s linear infinite;
+  animation-delay: var(--d);
+}
+/* El estallido: una ráfaga de rayos que sale del centro.
+   El degradado cónico dibuja los rayos y la máscara redonda les
+   quita el centro y la punta, para que parezca un reventón. */
+.fuegos i::before {
+  content: "";
+  position: absolute;
+  left: -17px; top: -17px;
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, currentColor 0deg 1.8deg, transparent 1.8deg 15deg);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 9%, #000 30%, #000 52%, transparent 74%);
+          mask-image: radial-gradient(circle at 50% 50%, transparent 9%, #000 30%, #000 52%, transparent 74%);
+  opacity: 0;
+  filter: drop-shadow(0 0 7px currentColor) drop-shadow(0 0 16px currentColor);
+  animation: estallido 4s ease-out infinite;
+  animation-delay: var(--d);
+}
+/* El punto blanco del centro, el fogonazo del primer instante. */
+.fuegos i {
+  box-shadow: 0 0 0 0 rgba(255,255,255,0);
+}
+.fuegos i:nth-child(1) { left:  8%; top: 26%; color: #fbbf24; --d: 0s;   }
+.fuegos i:nth-child(2) { left: 22%; top: 76%; color: #a3e635; --d: .45s; }
+.fuegos i:nth-child(3) { left: 36%; top: 20%; color: #38bdf8; --d: .9s;  }
+.fuegos i:nth-child(4) { left: 49%; top: 80%; color: #f472b6; --d: 1.35s;}
+.fuegos i:nth-child(5) { left: 61%; top: 24%; color: #fb7185; --d: 1.8s; }
+.fuegos i:nth-child(6) { left: 72%; top: 78%; color: #c4b5fd; --d: 2.25s;}
+.fuegos i:nth-child(7) { left: 83%; top: 21%; color: #5eead4; --d: 2.7s; }
+.fuegos i:nth-child(8) { left: 92%; top: 72%; color: #fde047; --d: 3.15s;}
+.fuegos i:nth-child(9) { left: 97%; top: 32%; color: #f0abfc; --d: 3.6s; }
+@keyframes subida {
+  0%   { transform: translateY(46px) scaleY(.4); opacity: 0;  }
+  2%   {                                         opacity: .9; }
+  8%   { transform: translateY(3px)  scaleY(1);  opacity: .9; }
+  11%  { transform: translateY(0)    scaleY(.2); opacity: 0;  }
+  100% { opacity: 0; }
+}
 @keyframes estallido {
-  0%   { transform: scale(.15); opacity: 0;   }
-  6%   {                        opacity: 1;   }
-  38%  { transform: scale(1);   opacity: 1;   }
-  62%  { transform: scale(1.3); opacity: 0;   }
-  100% { transform: scale(1.3); opacity: 0;   }
+  0%, 10% { transform: scale(.1);  opacity: 0; }
+  15%     {                        opacity: 1; }
+  45%     { transform: scale(1);   opacity: 1; }
+  72%     { transform: scale(1.35);opacity: 0; }
+  100%    { transform: scale(1.35);opacity: 0; }
 }
 /* Quien pidió menos movimiento los ve quietos y suaves, sin parpadeo. */
 @media (prefers-reduced-motion: reduce) {
-  .fuegos i { animation: none; opacity: .5; transform: scale(1); }
+  .fuegos i::before { animation: none; opacity: .5; transform: scale(1); }
+  .fuegos i::after  { display: none; }
+}
+/* En pantalla chica sobran: se quedan cuatro para que no pese. */
+@media (max-width: 860px) {
+  .fuegos i:nth-child(n+5) { display: none; }
 }
 /* La versión chica, para el bloque de marca de la barra lateral. */
-.fuegos-mini i {
-  width: 2px; height: 2px;
-  box-shadow:
-     10px    0px 0 currentColor,    9px    5px 0 currentColor,    5px    9px 0 currentColor,
-      0px   10px 0 currentColor,   -5px    9px 0 currentColor,   -9px    5px 0 currentColor,
-    -10px    0px 0 currentColor,   -9px   -5px 0 currentColor,   -5px   -9px 0 currentColor,
-      0px  -10px 0 currentColor,    5px   -9px 0 currentColor,    9px   -5px 0 currentColor;
+.fuegos-mini i::after { display: none; }
+.fuegos-mini i::before {
+  left: -11px; top: -11px;
+  width: 22px; height: 22px;
+  background: repeating-conic-gradient(from 0deg, currentColor 0deg 2.2deg, transparent 2.2deg 18deg);
+  filter: drop-shadow(0 0 5px currentColor);
 }
-.fuegos-mini i:nth-child(1) { left: 87%; top: 26%; color: #fbbf24; animation-delay: .2s;  }
-.fuegos-mini i:nth-child(2) { left: 72%; top: 80%; color: #a3e635; animation-delay: 1.3s; }
-.fuegos-mini i:nth-child(3) { left: 96%; top: 60%; color: #38bdf8; animation-delay: 2.4s; }
+.fuegos-mini i:nth-child(1) { left: 87%; top: 26%; color: #fbbf24; --d: .2s;  }
+.fuegos-mini i:nth-child(2) { left: 72%; top: 80%; color: #a3e635; --d: 1.4s; }
+.fuegos-mini i:nth-child(3) { left: 96%; top: 60%; color: #38bdf8; --d: 2.6s; }
+
+/* ── El letrero de neón de PROMEZA ──────────────────────────────
+   Trazo delgado y separado, como un tubo de neón, con el brillo
+   hecho de varias sombras una encima de otra. */
+.neon-promeza {
+  font-weight: 200 !important;
+  letter-spacing: .14em !important;
+  color: #f7fee7;
+  text-shadow:
+    0 0  1px #ffffff,
+    0 0  6px rgba(236,252,203,.95),
+    0 0 14px rgba(163,230,53,.85),
+    0 0 28px rgba(132,204,22,.6),
+    0 0 54px rgba(101,163,13,.4);
+  animation: neonZumbido 5.5s ease-in-out infinite;
+}
+.neon-promeza .za {
+  color: #ecfccb;
+  text-shadow:
+    0 0  1px #ffffff,
+    0 0  7px rgba(217,249,157,1),
+    0 0 17px rgba(163,230,53,.95),
+    0 0 34px rgba(132,204,22,.75),
+    0 0 66px rgba(101,163,13,.5);
+}
+.neon-sub {
+  font-weight: 300 !important;
+  color: #d9f99d !important;
+  text-shadow:
+    0 0  1px rgba(255,255,255,.7),
+    0 0  7px rgba(163,230,53,.7),
+    0 0 16px rgba(132,204,22,.45);
+}
+/* El zumbido de un tubo de neón: casi no se nota, pero está. */
+@keyframes neonZumbido {
+  0%, 100%      { opacity: 1;   }
+  43%, 45%      { opacity: .82; }
+  44%           { opacity: .97; }
+  70%           { opacity: .94; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .neon-promeza { animation: none; }
+}
+/* En la barra lateral el mismo neón, más discreto. */
+.brand-name.neon-lateral {
+  font-weight: 300 !important;
+  letter-spacing: .09em;
+  color: #f7fee7;
+  text-shadow:
+    0 0  1px #ffffff,
+    0 0  6px rgba(163,230,53,.8),
+    0 0 14px rgba(132,204,22,.5);
+}
 
 /* ── El saludo de año nuevo en el banner del inicio ────────────────── */
 .feliz-ano {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   margin-left: 16px;
-  padding: 6px 13px;
+  padding: 7px 15px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 800;
-  letter-spacing: .01em;
+  letter-spacing: .015em;
   white-space: nowrap;
-  color: #fde68a;
-  background: rgba(251,191,36,.13);
-  border: 1px solid rgba(251,191,36,.35);
+  color: #fef3c7;
+  background: linear-gradient(120deg, rgba(251,191,36,.18), rgba(244,114,182,.14), rgba(56,189,248,.16));
+  border: 1px solid rgba(251,191,36,.45);
   position: relative;
+  overflow: hidden;
   z-index: 3;
-  animation: brilloAno 2.8s ease-in-out infinite;
+  animation: brilloAno 3.2s ease-in-out infinite;
+}
+/* Un destello que cruza la pastilla de lado a lado. */
+.feliz-ano::after {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0; left: -60%;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.4), transparent);
+  animation: barridoAno 3.2s ease-in-out infinite;
 }
 @keyframes brilloAno {
-  0%, 100% { box-shadow: 0 0 14px rgba(251,191,36,.14); }
-  50%      { box-shadow: 0 0 26px rgba(251,191,36,.34); }
+  0%, 100% { box-shadow: 0 0 14px rgba(251,191,36,.16); }
+  50%      { box-shadow: 0 0 30px rgba(251,191,36,.42); }
+}
+@keyframes barridoAno {
+  0%, 55% { left: -60%; }
+  90%     { left: 115%; }
+  100%    { left: 115%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .feliz-ano { animation: none; box-shadow: 0 0 16px rgba(251,191,36,.2); }
+  .feliz-ano::after { display: none; }
 }
 /* En pantalla chica el banner ya va apretado: el saludo se esconde. */
 @media (max-width: 860px) {
   .feliz-ano { display: none; }
 }
+
 
 /* ══ MODO OSCURO ══════════════════════════════════════════════════════════
    Solo se cambian las variables de :root. Todo lo que usa var(--...) se

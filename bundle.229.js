@@ -1454,7 +1454,7 @@ const Sidebar = ({
   }, /*#__PURE__*/React.createElement("div", {
     className: "brand-mark"
   }, "P"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "brand-name"
+    className: "brand-name neon-lateral"
   }, t.appName), /*#__PURE__*/React.createElement("div", {
     className: "brand-tag"
   }, t.appTag)), esAnoNuevo() && /*#__PURE__*/React.createElement("div", {
@@ -4753,7 +4753,7 @@ const Home = ({
     className: "fuegos",
     "aria-hidden": "true"
   }, Array.from({
-    length: 6
+    length: 9
   }, (_, i) => /*#__PURE__*/React.createElement("i", {
     key: i
   }))), /*#__PURE__*/React.createElement("div", {
@@ -4794,25 +4794,20 @@ const Home = ({
     strokeLinecap: "round",
     strokeOpacity: ".6"
   }))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "neon-promeza",
     style: {
-      fontSize: 26,
-      fontWeight: 900,
-      letterSpacing: "-.01em",
-      color: "#f8fafc",
-      lineHeight: 1.1
+      fontSize: 28,
+      lineHeight: 1.15
     }
   }, "PROME", /*#__PURE__*/React.createElement("span", {
-    style: {
-      color: "#a3e635"
-    }
+    className: "za"
   }, "ZA")), /*#__PURE__*/React.createElement("div", {
+    className: "neon-sub",
     style: {
-      fontSize: 11,
-      fontWeight: 700,
-      letterSpacing: ".2em",
-      color: "#a3e635",
+      fontSize: 10.5,
+      letterSpacing: ".26em",
       textTransform: "uppercase",
-      marginTop: 2
+      marginTop: 4
     }
   }, "Marketing Group")), esAnoNuevo() && /*#__PURE__*/React.createElement("div", {
     className: "feliz-ano"

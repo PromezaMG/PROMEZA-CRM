@@ -24,7 +24,7 @@ const Sidebar = ({ route, go, t, counts, mobileOpen, onClose }) => {
       <div className="brand">
         <div className="brand-mark">P</div>
         <div>
-          <div className="brand-name">{t.appName}</div>
+          <div className="brand-name neon-lateral">{t.appName}</div>
           <div className="brand-tag">{t.appTag}</div>
         </div>
         {esAnoNuevo() && (
