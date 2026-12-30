@@ -4738,6 +4738,7 @@ const Home = ({
       animation: "fadeIn .3s ease-out"
     }
   }, /*#__PURE__*/React.createElement("div", {
+    className: "banner-inicio",
     style: {
       position: "relative",
       display: "flex",

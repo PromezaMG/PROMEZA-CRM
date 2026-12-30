@@ -450,7 +450,7 @@ const Home = ({ t, lang, data, go }) => {
   return (
     <div style={{ animation: "fadeIn .3s ease-out" }}>
       {/* Banner */}
-      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 16, background: "linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #14532d 100%)", borderRadius: 16, padding: "20px 28px", marginBottom: 20, boxShadow: "0 4px 24px rgba(0,0,0,.18)" }}>
+      <div className="banner-inicio" style={{ position: "relative", display: "flex", alignItems: "center", gap: 16, background: "linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #14532d 100%)", borderRadius: 16, padding: "20px 28px", marginBottom: 20, boxShadow: "0 4px 24px rgba(0,0,0,.18)" }}>
         {esAnoNuevo() && (
           <div className="fuegos" aria-hidden="true">
             {Array.from({ length: 9 }, (_, i) => <i key={i} />)}

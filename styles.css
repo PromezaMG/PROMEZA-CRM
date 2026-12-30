@@ -1586,6 +1586,7 @@ select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
   font-weight: 800;
   letter-spacing: .015em;
   white-space: nowrap;
+  flex-shrink: 0;
   color: #fef3c7;
   background: linear-gradient(120deg, rgba(251,191,36,.18), rgba(244,114,182,.14), rgba(56,189,248,.16));
   border: 1px solid rgba(251,191,36,.45);
@@ -1616,9 +1617,18 @@ select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
   .feliz-ano { animation: none; box-shadow: 0 0 16px rgba(251,191,36,.2); }
   .feliz-ano::after { display: none; }
 }
-/* En pantalla chica el banner ya va apretado: el saludo se esconde. */
-@media (max-width: 860px) {
+/* El saludo solo cabe cuando el banner es ancho. Se mide el BANNER,
+   no la ventana: con la barra lateral abierta el banner es mucho mas
+   angosto que la pantalla, y por eso antes se cortaba el "2027".
+   La regla de ventana queda de respaldo para navegadores viejos. */
+.banner-inicio { container-type: inline-size; }
+@container (max-width: 1040px) {
   .feliz-ano { display: none; }
+}
+@supports not (container-type: inline-size) {
+  @media (max-width: 1340px) {
+    .feliz-ano { display: none; }
+  }
 }
 
 
